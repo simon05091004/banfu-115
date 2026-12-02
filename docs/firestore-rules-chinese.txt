@@ -400,5 +400,150 @@ service cloud.firestore {
       allow read, write: if request.auth != null
         && request.auth.uid == 'r3OqDYodicdzHkVlTis0QXjeTq83';
     }
+
+    // ===== 象棋擂台（xiangqi.html）=====
+    // 學生不用登入：用「班級-座號」當選手代號，4 位數密碼放在只有老師讀得到的 xqPin。
+    // 積分只能跟著「一盤剛結束的對局」一起改，而且每盤只能改一次。
+    function xqTeacher() {
+      return request.auth != null && request.auth.uid == 'r3OqDYodicdzHkVlTis0QXjeTq83';
+    }
+    function xqGameBefore(gid) {
+      return get(/databases/$(database)/documents/xqGame/$(gid)).data;
+    }
+    function xqGameAfter(gid) {
+      return getAfter(/databases/$(database)/documents/xqGame/$(gid)).data;
+    }
+    // 勝／負／和 這三格只能剛好有一格 +1，而且要跟那盤棋的結果對得上
+    function xqCount(n, o, g, pid) {
+      return (g.res == 'd' && n.w == o.w && n.l == o.l && n.d == o.d + 1)
+          || (g.res in ['r', 'b'] && (g.res == 'r') == (g.r == pid)
+              && n.w == o.w + 1 && n.l == o.l && n.d == o.d)
+          || (g.res in ['r', 'b'] && (g.res == 'r') != (g.r == pid)
+              && n.w == o.w && n.l == o.l + 1 && n.d == o.d);
+    }
+    // 第二個人加入房間：只能把空的那一邊填上自己，房間從 wait 變成 play
+    function xqJoin() {
+      return resource.data.st == 'wait'
+        && request.resource.data.st == 'play'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['st', 'r', 'b', 'rn', 'bn', 're', 'be', 'at'])
+        && request.resource.data.r is string && request.resource.data.r != ''
+        && request.resource.data.b is string && request.resource.data.b != ''
+        && request.resource.data.r != request.resource.data.b
+        && (resource.data.r == '' || request.resource.data.r == resource.data.r)
+        && (resource.data.b == '' || request.resource.data.b == resource.data.b)
+        && exists(/databases/$(database)/documents/xqPlayer/$(request.resource.data.r))
+        && exists(/databases/$(database)/documents/xqPlayer/$(request.resource.data.b))
+        && request.resource.data.rn is string && request.resource.data.rn.size() <= 3
+        && request.resource.data.bn is string && request.resource.data.bn.size() <= 3
+        && request.resource.data.re is int && request.resource.data.be is int
+        && request.resource.data.at == request.time;
+    }
+    // 下棋中：每次最多多一步，時間不能超過開局設定，結束時寫結果和積分變化
+    function xqPlay() {
+      return resource.data.st == 'play'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['st', 'mv', 'rt', 'bt', 'dw', 'res', 'why', 'dr', 'db', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.mv is list
+        && request.resource.data.mv.size() <= 600
+        && request.resource.data.mv.size() >= resource.data.mv.size()
+        && request.resource.data.mv.size() <= resource.data.mv.size() + 1
+        && request.resource.data.rt is int && request.resource.data.rt >= 0
+        && request.resource.data.rt <= resource.data.tc * 60000
+        && request.resource.data.bt is int && request.resource.data.bt >= 0
+        && request.resource.data.bt <= resource.data.tc * 60000
+        && request.resource.data.dw in ['', 'r', 'b']
+        && ((request.resource.data.st == 'play'
+              && request.resource.data.res == '' && request.resource.data.why == ''
+              && request.resource.data.dr == 0 && request.resource.data.db == 0)
+         || (request.resource.data.st == 'end'
+              && request.resource.data.res in ['r', 'b', 'd', 'x']
+              && request.resource.data.why is string && request.resource.data.why.size() <= 12
+              && request.resource.data.dr is int
+              && request.resource.data.dr >= -50 && request.resource.data.dr <= 50
+              && request.resource.data.db is int
+              && request.resource.data.db >= -50 && request.resource.data.db <= 50));
+    }
+
+    // 選手：排行榜大家都看得到
+    match /xqPlayer/{pid} {
+      allow read: if true;
+      allow create: if pid.matches('[1-6][0-9][0-9]-[1-9][0-9]?')
+        && request.resource.data.keys().hasOnly(['cls', 'seat', 'name', 'elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.keys().hasAll(['cls', 'seat', 'name', 'elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.cls is string
+        && request.resource.data.seat is int
+        && request.resource.data.seat >= 1 && request.resource.data.seat <= 40
+        && pid == request.resource.data.cls + '-' + string(request.resource.data.seat)
+        && request.resource.data.name is string && request.resource.data.name.matches('.[*].')
+        && request.resource.data.elo == 1200
+        && request.resource.data.w == 0 && request.resource.data.l == 0
+        && request.resource.data.d == 0 && request.resource.data.g == 0
+        && request.resource.data.lg == ''
+        && request.resource.data.at == request.time
+        && existsAfter(/databases/$(database)/documents/xqPin/$(pid));
+      allow update: if xqTeacher() || (
+           request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.elo is int
+        && request.resource.data.elo >= 100 && request.resource.data.elo <= 3000
+        && request.resource.data.elo - resource.data.elo <= 50
+        && resource.data.elo - request.resource.data.elo <= 50
+        && request.resource.data.g == resource.data.g + 1
+        && request.resource.data.at == request.time
+        && request.resource.data.lg is string
+        && request.resource.data.lg != resource.data.lg
+        && xqGameBefore(request.resource.data.lg).st == 'play'
+        && xqGameAfter(request.resource.data.lg).st == 'end'
+        && pid in [xqGameAfter(request.resource.data.lg).r, xqGameAfter(request.resource.data.lg).b]
+        && xqCount(request.resource.data, resource.data, xqGameAfter(request.resource.data.lg), pid));
+      allow delete: if xqTeacher();
+    }
+
+    // 選手密碼：只有老師讀得到；學生登入就是「用同一組密碼再寫一次」，密碼不對會被擋
+    match /xqPin/{pid} {
+      allow read, delete: if xqTeacher();
+      allow create: if xqTeacher() || (
+           pid.matches('[1-6][0-9][0-9]-[1-9][0-9]?')
+        && request.resource.data.keys().hasOnly(['p', 'at'])
+        && request.resource.data.p is string && request.resource.data.p.matches('[0-9]{4}')
+        && request.resource.data.at == request.time
+        && !exists(/databases/$(database)/documents/xqPlayer/$(pid)));
+      allow update: if xqTeacher() || (
+           request.resource.data.keys().hasOnly(['p', 'at'])
+        && request.resource.data.p == resource.data.p
+        && request.resource.data.at == request.time);
+    }
+
+    // 對局：大家都看得到（觀戰、看棋譜）；等人加入的房間誰都可以取消
+    match /xqGame/{gid} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0'])
+        && request.resource.data.keys().hasAll(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0'])
+        && request.resource.data.st == 'wait'
+        && request.resource.data.host is string
+        && exists(/databases/$(database)/documents/xqPlayer/$(request.resource.data.host))
+        && ((request.resource.data.r == request.resource.data.host && request.resource.data.b == '')
+            || (request.resource.data.b == request.resource.data.host && request.resource.data.r == ''))
+        && request.resource.data.rn is string && request.resource.data.rn.size() <= 3
+        && request.resource.data.bn is string && request.resource.data.bn.size() <= 3
+        && request.resource.data.re is int && request.resource.data.be is int
+        && request.resource.data.tc in [3, 5, 10, 15, 20]
+        && request.resource.data.rt == request.resource.data.tc * 60000
+        && request.resource.data.bt == request.resource.data.tc * 60000
+        && request.resource.data.mv is list && request.resource.data.mv.size() == 0
+        && request.resource.data.dw == '' && request.resource.data.res == ''
+        && request.resource.data.why == ''
+        && request.resource.data.dr == 0 && request.resource.data.db == 0
+        && request.resource.data.at == request.time
+        && request.resource.data.t0 == request.time;
+      allow update: if xqTeacher() || xqJoin() || xqPlay();
+      allow delete: if xqTeacher() || resource.data.st == 'wait';
+    }
   }
 }
