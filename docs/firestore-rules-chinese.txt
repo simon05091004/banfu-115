@@ -621,5 +621,107 @@ service cloud.firestore {
       allow update: if xqTeacher() || xqJoin() || xqPlay();
       allow delete: if xqTeacher() || resource.data.st == 'wait';
     }
+    // ===== 五子棋、圍棋連線對戰（xiangqi.html）=====
+    // 選手還是 xqPlayer 那一組（同一個班級座號、同一組密碼），積分另外放在 gmPlayer（五子棋）、goPlayer（圍棋）。
+    // 對局放在 gmGame、goGame，欄位和 xqGame 一樣；圍棋多一個玩法 md（cap 吃子棋／area 正規），開房後不能改。
+    // 加入、下棋沿用 xqJoin()、xqPlay()，積分沿用 xqCount()、xqPlayerOf()。
+    function sideGameBefore(c, gid) {
+      return get(/databases/$(database)/documents/$(c)/$(gid)).data;
+    }
+    function sideGameAfter(c, gid) {
+      return getAfter(/databases/$(database)/documents/$(c)/$(gid)).data;
+    }
+    // 第一次玩時自動開一份積分，名字、班級、座號要和選手資料一樣
+    function sidePlayerCreate(pid) {
+      return exists(/databases/$(database)/documents/xqPlayer/$(pid))
+        && request.resource.data.keys().hasOnly(['cls', 'seat', 'name', 'elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.keys().hasAll(['cls', 'seat', 'name', 'elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.cls == xqPlayerOf(pid).cls
+        && request.resource.data.seat == xqPlayerOf(pid).seat
+        && request.resource.data.name == xqPlayerOf(pid).name
+        && request.resource.data.elo == 1200
+        && request.resource.data.w == 0 && request.resource.data.l == 0
+        && request.resource.data.d == 0 && request.resource.data.g == 0
+        && request.resource.data.lg == ''
+        && request.resource.data.at == request.time;
+    }
+    // 積分只能跟著「這種棋剛結束的一盤」一起改，每盤一次
+    function sidePlayerUpdate(c, pid) {
+      return request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.elo is int
+        && request.resource.data.elo >= 100 && request.resource.data.elo <= 3000
+        && request.resource.data.elo - resource.data.elo <= 50
+        && resource.data.elo - request.resource.data.elo <= 50
+        && request.resource.data.g == resource.data.g + 1
+        && request.resource.data.at == request.time
+        && request.resource.data.lg is string
+        && request.resource.data.lg != resource.data.lg
+        && sideGameBefore(c, request.resource.data.lg).st == 'play'
+        && sideGameAfter(c, request.resource.data.lg).st == 'end'
+        && pid in [sideGameAfter(c, request.resource.data.lg).r, sideGameAfter(c, request.resource.data.lg).b]
+        && xqCount(request.resource.data, resource.data, sideGameAfter(c, request.resource.data.lg), pid);
+    }
+    // 開房：和 xqGame 一樣的檢查（欄位清單在各自的 match 裡）
+    function sideGameCreate() {
+      return request.resource.data.st == 'wait'
+        && request.resource.data.host is string
+        && exists(/databases/$(database)/documents/xqPlayer/$(request.resource.data.host))
+        && ((request.resource.data.r == request.resource.data.host && request.resource.data.b == '')
+            || (request.resource.data.b == request.resource.data.host && request.resource.data.r == ''))
+        && request.resource.data.rn is string && request.resource.data.rn.size() <= 3
+        && request.resource.data.bn is string && request.resource.data.bn.size() <= 3
+        && request.resource.data.re is int && request.resource.data.be is int
+        && request.resource.data.tc in [3, 5, 10, 15, 20]
+        && request.resource.data.rt == request.resource.data.tc * 60000
+        && request.resource.data.bt == request.resource.data.tc * 60000
+        && request.resource.data.mv is list && request.resource.data.mv.size() == 0
+        && request.resource.data.dw == '' && request.resource.data.res == ''
+        && request.resource.data.why == ''
+        && request.resource.data.dr == 0 && request.resource.data.db == 0
+        && request.resource.data.at == request.time
+        && request.resource.data.t0 == request.time;
+    }
+
+    match /gmPlayer/{pid} {
+      allow read: if true;
+      allow create: if sidePlayerCreate(pid);
+      allow update: if xqTeacher() || sidePlayerUpdate('gmGame', pid);
+      allow delete: if xqTeacher();
+    }
+    match /goPlayer/{pid} {
+      allow read: if true;
+      allow create: if sidePlayerCreate(pid);
+      allow update: if xqTeacher() || sidePlayerUpdate('goGame', pid);
+      allow delete: if xqTeacher();
+    }
+    // 五子棋對局：大家都看得到；等人加入的房間誰都可以取消
+    match /gmGame/{gid} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0'])
+        && request.resource.data.keys().hasAll(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0'])
+        && sideGameCreate();
+      allow update: if xqTeacher() || xqJoin() || xqPlay();
+      allow delete: if xqTeacher() || resource.data.st == 'wait';
+    }
+    // 圍棋對局：多一個玩法 md
+    match /goGame/{gid} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0', 'md'])
+        && request.resource.data.keys().hasAll(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0', 'md'])
+        && request.resource.data.md in ['cap', 'area']
+        && sideGameCreate();
+      allow update: if xqTeacher() || xqJoin() || xqPlay();
+      allow delete: if xqTeacher() || resource.data.st == 'wait';
+    }
+    // ===== 象棋擂台 結束 =====
   }
 }
