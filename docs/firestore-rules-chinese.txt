@@ -722,6 +722,28 @@ service cloud.firestore {
       allow update: if xqTeacher() || xqJoin() || xqPlay();
       allow delete: if xqTeacher() || resource.data.st == 'wait';
     }
+    // ===== 顏色接龍連線對戰（xiangqi.html）=====
+    // 兩人卡牌。積分放 cjPlayer；對局放 cjGame，欄位和 xqGame 一樣，多一個洗牌種子 sd（開房後不能改）。
+    // 一個人可能連出好幾個動作（跳過、抽牌），xqPlay 本來就沒檢查輪到誰，所以照樣沿用。
+    match /cjPlayer/{pid} {
+      allow read: if true;
+      allow create: if sidePlayerCreate(pid);
+      allow update: if xqTeacher() || sidePlayerUpdate('cjGame', pid);
+      allow delete: if xqTeacher();
+    }
+    match /cjGame/{gid} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0', 'sd'])
+        && request.resource.data.keys().hasAll(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0', 'sd'])
+        && request.resource.data.sd is int
+        && sideGameCreate();
+      allow update: if xqTeacher() || xqJoin() || xqPlay();
+      allow delete: if xqTeacher() || resource.data.st == 'wait';
+    }
     // ===== 象棋擂台 結束 =====
   }
 }
