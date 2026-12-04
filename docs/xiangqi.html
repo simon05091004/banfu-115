@@ -70,6 +70,7 @@ label.f small{display:block; font-weight:400; color:var(--soft); font-size:13px;
 .hero h1{margin:0; font-family:var(--kai); font-size:clamp(40px,8vw,72px); letter-spacing:.12em; line-height:1.2}
 .hero h1 .r{color:var(--red)}
 .hero p{margin:6px 0 0; color:var(--soft); font-size:clamp(16px,2.2vw,19px)}
+.hero p.event{color:var(--red); font-weight:800; letter-spacing:.06em; font-size:clamp(19px,2.8vw,26px)}
 .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; max-width:860px; margin:22px auto 0}
 .card{appearance:none; display:flex; gap:16px; align-items:center; text-align:left; cursor:pointer; padding:20px; border-radius:18px; background:var(--card); border:1.5px solid var(--line); box-shadow:0 4px 0 #E2D2B6}
 .card:active{transform:translateY(2px); box-shadow:0 2px 0 #E2D2B6}
@@ -262,7 +263,7 @@ table.rank tr.me td{background:#FFF3C4}
 <section class="view" id="vHome">
   <div class="hero">
     <h1><span class="r">楚河</span>漢界</h1>
-    <p>永福國小 象棋擂台 ── 和電腦練功，或上網跟同學比一盤</p>
+    <p class="event">～期末喝一盃線上象棋錦標賽～</p>
   </div>
   <div class="cards">
     <button class="card" type="button" data-go="setup"><span class="disc r">帥</span><div><b>單機練習</b><span>和電腦下象棋或暗棋，或兩個人用同一台平板對下</span></div></button>
@@ -554,8 +555,8 @@ table.rank tr.me td{background:#FFF3C4}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box"><h2 id="dlgT"></h2><div class="body" id="dlgB"></div><div class="foot" id="dlgF"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="xiangqi-engine.js?v=12041255"></script>
-<script src="xiangqi-dark.js?v=12041255"></script>
+<script src="xiangqi-engine.js?v=12041320"></script>
+<script src="xiangqi-dark.js?v=12041320"></script>
 <script>
 (function(){
 'use strict';
