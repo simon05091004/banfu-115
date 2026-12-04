@@ -449,7 +449,7 @@ table.rank tr.me td{background:#FFF3C4}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box"><h2 id="dlgT"></h2><div class="body" id="dlgB"></div><div class="foot" id="dlgF"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="xiangqi-engine.js?v=12020944"></script>
+<script src="xiangqi-engine.js?v=12041125"></script>
 <script>
 (function(){
 'use strict';
@@ -911,7 +911,7 @@ function playerPatch(p,delta,sc,gid,ts){ var o={elo:p.elo+delta, g:p.g+1, lg:gid
 function withTimeout(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej({code:'timeout'}); },ms||15000); })]); }
 function netErr(e){
   var c=(e&&(e.code||e.message))||'';
-  if(/permission/.test(c)) return '被資料庫擋下來了（老師可能還沒開放）';
+  if(/permission/.test(c)) return '被資料庫擋下來了，請重新整理再試一次；一直不行請找老師';
   if(/timeout|unavailable|network/.test(c)) return '網路好像不通，請再試一次';
   if(c==='gone') return '這個房間已經不在了';
   if(c==='taken') return '這個房間已經有人先加入了';
@@ -1128,7 +1128,22 @@ $('lgGo').onclick=async function(){
       var nm=maskName($('lgName').value);
       if(!nm){ $('lgErr').textContent='請寫姓名（至少兩個字）'; btn.disabled=false; btn.textContent=old; return; }
       if(!(await confirmBox('確定註冊？','<b>'+esc(LG.cls+' 班 '+LG.seat+' 號 '+nm)+'</b><br>密碼請記住，忘記要找老師。','註冊'))){ btn.disabled=false; btn.textContent=old; return; }
-      await Net.register(LG.pid,{cls:LG.cls,seat:LG.seat,name:nm},pin);
+      try{ await Net.register(LG.pid,{cls:LG.cls,seat:LG.seat,name:nm},pin); }
+      catch(err){
+        /* 註冊被擋或逾時，多半是這個座號已經註冊好了：
+           自己剛剛那次其實成功了（網路慢、按了兩次），或是別人先用了這個座號 */
+        var taken=null; try{ taken=await Net.getPlayer(LG.pid); }catch(_){}
+        if(!taken) throw err;
+        var mine=false; try{ mine=await Net.login(LG.pid,pin); }catch(_){}
+        if(!mine){
+          LG.exists=true; LG.player=taken; old='登入';
+          $('lgNameRow').hidden=true; $('lgPin').value='';
+          $('lgHello').innerHTML='<b>'+esc(LG.cls+' 班 '+LG.seat+' 號')+'</b> 已經有人註冊了，名字是 <b>'+esc(taken.name)+'</b>';
+          $('lgPinNote').textContent='是你的話，請輸入你之前設的密碼登入。不是你的話，請按「換人」檢查座號有沒有打錯；座號沒錯就請找老師。';
+          $('lgErr').textContent='這個座號已經註冊過了';
+          btn.disabled=false; btn.textContent=old; return;
+        }
+      }
     }
     var p=await Net.getPlayer(LG.pid);
     setMe({pid:LG.pid, cls:p.cls, seat:p.seat, name:p.name, elo:p.elo});
@@ -1432,7 +1447,7 @@ async function tLoad(){
     });
     if(!T.players.length) h.push('<tr><td colspan="6" class="empty">還沒有人註冊。</td></tr>');
     $('tTbl').innerHTML=h.join('');
-  }catch(e){ $('tTbl').innerHTML='<tr><td class="empty">'+esc(netErr(e))+'（不是老師帳號，或規則還沒發布）</td></tr>'; }
+  }catch(e){ $('tTbl').innerHTML='<tr><td class="empty">'+(/permission/.test((e&&e.code)||'')?'讀不到資料：現在登入的可能不是老師帳號，請登出再用老師帳號登入。':esc(netErr(e)))+'</td></tr>'; }
   try{
     var gs=(await Net.tGames()).sort(function(a,b){ return b.t0-a.t0; }).slice(0,40);
     $('tGames').innerHTML=gs.length?gs.map(function(g){
