@@ -132,10 +132,33 @@ label.f small{display:block; font-weight:400; color:var(--soft); font-size:13px;
 .fx .eat b{font-family:var(--kai); font-size:1.3em; vertical-align:-.06em}
 @keyframes eat{0%{opacity:0; transform:translate(-50%,-110%) scale(.5)} 18%{opacity:1; transform:translate(-50%,-185%) scale(1.15)}
   32%{transform:translate(-50%,-190%) scale(1)} 78%{opacity:1; transform:translate(-50%,-210%)} 100%{opacity:0; transform:translate(-50%,-235%)}}
-.board.hit{animation:bhit .34s ease-in-out .2s}
+.board.hit,.dkboard.hit{animation:bhit .34s ease-in-out .2s}
 @keyframes bhit{0%,100%{transform:translate(0,0)} 20%{transform:translate(-5px,2px)} 40%{transform:translate(5px,-2px)} 60%{transform:translate(-3px,1px)} 80%{transform:translate(2px,-1px)}}
-@media (prefers-reduced-motion:reduce){ .fx .spark,.fx .ring{display:none} .board.hit{animation:none} .fx .ghost{animation:fadeaway .4s .2s forwards} }
+@media (prefers-reduced-motion:reduce){ .fx .spark,.fx .ring{display:none} .board.hit,.dkboard.hit{animation:none} .fx .ghost{animation:fadeaway .4s .2s forwards} }
 @keyframes fadeaway{to{opacity:0}}
+/* 暗棋 */
+.dkboard{position:relative; width:100%; aspect-ratio:2/1; border-radius:12px; user-select:none; -webkit-user-select:none; touch-action:manipulation; cursor:pointer;
+  background:linear-gradient(135deg,#F2D7A4,#E2B978 52%,#EBCB91); box-shadow:inset 0 1px 0 #fff8, 0 0 0 5px #8B5A2B, 0 0 0 7px #5E3B1A, 0 12px 26px rgba(74,45,15,.3); margin:6px 0}
+.dkboard svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none}
+.dkboard .pc{width:10.6%}
+.dkboard .mk{width:11.8%}
+.dkboard .dot{width:3.4%}
+.dkboard .hint{width:12.6%}
+.pc.back{color:transparent; background:radial-gradient(circle at 35% 28%,#EBC88F,#C99A5B 62%,#A8773E); box-shadow:0 2px 0 #7A5426, 0 4px 6px rgba(60,35,10,.35)}
+.pc.back::before{border-color:#7A5426; opacity:.55}
+.pc.back::after{content:""; position:absolute; inset:30%; border-radius:50%; border:max(1.5px,calc(var(--u,60px) * .03)) solid rgba(106,68,35,.4)}
+.pc.flipin{animation:flipin .45s ease-out; z-index:5}
+@keyframes flipin{0%{transform:translate(-50%,-50%) rotateY(90deg) scale(1.2)} 55%{transform:translate(-50%,-50%) rotateY(0deg) scale(1.2)} 100%{transform:translate(-50%,-50%) scale(1)}}
+.disc.n{color:#8A6A44; background:radial-gradient(circle at 35% 28%,#EBC88F,#C99A5B 62%,#A8773E)}
+.dkcaps{display:flex; flex-wrap:wrap; gap:2px; justify-content:flex-end; max-width:48%}
+.dkcaps .mini{display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; font-family:var(--kai); font-weight:800; font-size:13px; line-height:1;
+  background:#F3E2BC; border:1px solid currentColor}
+.dkcaps .mini.r{color:var(--red)} .dkcaps .mini.b{color:var(--blk)}
+.dkrule{font-size:14px; color:var(--soft); background:var(--card); border:1px dashed var(--line); border-radius:12px; padding:8px 12px; line-height:1.55}
+.moves.dklog li{display:block; padding:3px 6px; font-size:15px}
+.moves.dklog li .n{display:inline-block; min-width:2.2em; text-align:left}
+.moves.dklog .pr{color:var(--red); font-weight:700} .moves.dklog .pb{color:var(--blk); font-weight:700}
+.moves.dklog li.last{background:var(--paper2); border-radius:6px}
 .pbar{display:flex; align-items:center; gap:10px; padding:6px 10px; margin:14px 0; border-radius:12px; background:var(--card); border:1.5px solid var(--line); min-height:56px}
 .pbar .disc{width:38px; height:38px; font-size:22px}
 .pbar.turn{border-color:var(--green); box-shadow:0 0 0 2px rgba(47,107,63,.22)}
@@ -166,10 +189,12 @@ label.f small{display:block; font-weight:400; color:var(--soft); font-size:13px;
 .moves button.r{color:var(--red)}
 .moves button.cur{background:var(--blk); color:#fff}
 .moves li.none{display:block; color:var(--soft); padding:6px}
+.dkcol{width:min(100%, 820px, calc((100dvh - 262px) * 1.9)); min-width:min(100%,300px)}
 @media (min-width:900px) and (min-aspect-ratio:1/1){
   .playwrap{grid-template-columns:auto minmax(290px,340px); gap:26px; align-items:start; justify-content:center}
   .boardcol{width:calc((100dvh - 262px) * .818); max-width:calc(100vw - 420px); margin:0}
   .moves{max-height:calc(100dvh - 470px); min-height:120px}
+  .dkcol{width:min(calc(100vw - 420px), calc((100dvh - 262px) * 1.9), 820px); max-width:none}
 }
 
 /* ---------- 大廳、排行 ---------- */
@@ -238,7 +263,7 @@ table.rank tr.me td{background:#FFF3C4}
     <p>永福國小 象棋擂台 ── 和電腦練功，或上網跟同學比一盤</p>
   </div>
   <div class="cards">
-    <button class="card" type="button" data-go="setup"><span class="disc r">帥</span><div><b>單機練習</b><span>和電腦下（五種等級），或兩個人用同一台平板對下</span></div></button>
+    <button class="card" type="button" data-go="setup"><span class="disc r">帥</span><div><b>單機練習</b><span>和電腦下象棋或暗棋，或兩個人用同一台平板對下</span></div></button>
     <button class="card" type="button" data-go="online"><span class="disc b">將</span><div><b>連線對戰</b><span>用班級座號登入，跟同學即時對下，贏了加積分、上排行榜</span></div></button>
   </div>
   <div class="resume" id="resume" hidden><p id="resumeTxt"></p><button class="btn dark" type="button" id="resumeBtn">繼續下</button></div>
@@ -254,6 +279,13 @@ table.rank tr.me td{background:#FFF3C4}
   <div class="setup">
     <div><button class="btn sm ghost back" type="button" data-go="home">← 回首頁</button></div>
     <div class="panel">
+      <h2>玩什麼</h2>
+      <div class="seg" id="segGame">
+        <button type="button" data-v="xq" aria-pressed="true">象棋<small>楚河漢界，將死對方就贏</small></button>
+        <button type="button" data-v="dk" aria-pressed="false">暗棋<small>棋子蓋著，翻開來比大小</small></button>
+      </div>
+    </div>
+    <div class="panel">
       <h2>對手</h2>
       <div class="seg" id="segOpp">
         <button type="button" data-v="ai" aria-pressed="true">和電腦下<small>一個人練習</small></button>
@@ -267,6 +299,16 @@ table.rank tr.me td{background:#FFF3C4}
           <button type="button" data-v="1" aria-pressed="true">紅方<small>先走</small></button>
           <button type="button" data-v="-1" aria-pressed="false">黑方<small>後走</small></button>
           <button type="button" data-v="0" aria-pressed="false">隨機<small>抽籤決定</small></button>
+        </div>
+      </div>
+      <div id="dkOpts" hidden>
+        <h3>電腦有多強</h3>
+        <div class="seg lv" id="segDkLv"></div>
+        <h3>誰先翻</h3>
+        <div class="seg" id="segDkFirst">
+          <button type="button" data-v="me" aria-pressed="true">我先翻<small>翻到什麼顏色就是那一方</small></button>
+          <button type="button" data-v="ai" aria-pressed="false">電腦先翻</button>
+          <button type="button" data-v="x" aria-pressed="false">隨機</button>
         </div>
       </div>
     </div>
@@ -294,6 +336,23 @@ table.rank tr.me td{background:#FFF3C4}
         <button class="btn sm" type="button" data-r="last" aria-label="最後一步">⏭</button>
       </div>
       <div class="movesbox"><h3>棋譜（點一步可以回去看）</h3><ol class="moves" id="moves"></ol></div>
+    </aside>
+  </div>
+</section>
+
+<!-- 暗棋 -->
+<section class="view" id="vDark" hidden>
+  <div class="playwrap">
+    <div class="boardcol dkcol">
+      <div class="pbar" id="dkTop"></div>
+      <div class="dkboard" id="dkBoard" role="application" aria-label="暗棋棋盤"></div>
+      <div class="pbar" id="dkBot"></div>
+    </div>
+    <aside class="side">
+      <div class="status" id="dkStatus" aria-live="polite"></div>
+      <div class="ctrl" id="dkCtrl"></div>
+      <div class="dkrule"><b>大小</b>：帥＞仕＞相＞俥＞傌＞炮＞兵<br>兵可以吃帥、帥不能吃兵<br>炮要隔一顆才能吃，什麼都能吃</div>
+      <div class="movesbox"><h3>紀錄</h3><ol class="moves dklog" id="dkLog"></ol></div>
     </aside>
   </div>
 </section>
@@ -427,6 +486,17 @@ table.rank tr.me td{background:#FFF3C4}
       <li>對手連第一步都還沒走就超時（例如開了房間就離開），這盤不算分。</li>
       <li>密碼不要告訴別人；忘記了請找老師。</li>
     </ul>
+    <h2 style="margin-top:14px">暗棋怎麼玩</h2>
+    <ul>
+      <li>32 顆棋子全部蓋著、打亂，放在半張棋盤的 32 個格子裡。</li>
+      <li><b>第一個翻棋的人</b>，翻到紅色就當紅方、翻到黑色就當黑方。</li>
+      <li>每一回合可以：<b>翻開一顆</b>、把自己的棋子<b>上下左右走一格</b>，或<b>吃掉旁邊的對方棋子</b>。</li>
+      <li>大小順序：<b>帥／將 ＞ 仕／士 ＞ 相／象 ＞ 俥／車 ＞ 傌／馬 ＞ 炮／包 ＞ 兵／卒</b>。可以吃一樣大或比較小的。</li>
+      <li>例外：<b>兵／卒可以吃帥／將</b>，帥／將反而不能吃兵／卒。</li>
+      <li><b>炮／包</b>平常走一格；吃子時要在同一直線上剛好隔一顆棋子（蓋著的也算），隔多遠都可以，而且什麼棋子都能吃。</li>
+      <li>沒翻開的棋子不能被吃。</li>
+      <li>把對方的棋子全部吃光，或輪到對方時他已經沒有棋可以動，就贏了。連續 60 步沒有翻棋也沒有吃子、或同一個局面出現三次，算和棋。</li>
+    </ul>
     <h2 style="margin-top:14px">棋譜怎麼看</h2>
     <p>「炮二平五」是說：紅方從右邊數過來第二條線上的炮，橫著移到第五條線。紅方用國字數字、黑方用阿拉伯數字，都是從<b>自己的右手邊</b>開始數。「進」是往前、「退」是往後、「平」是橫走。</p>
   </div>
@@ -475,7 +545,8 @@ table.rank tr.me td{background:#FFF3C4}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box"><h2 id="dlgT"></h2><div class="body" id="dlgB"></div><div class="foot" id="dlgF"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="xiangqi-engine.js?v=12041153"></script>
+<script src="xiangqi-engine.js?v=12041228"></script>
+<script src="xiangqi-dark.js?v=12041228"></script>
 <script>
 (function(){
 'use strict';
@@ -604,11 +675,14 @@ BD.draw=function(b,o){
 };
 /* 吃子特效：cap 是被吃的棋子，mover 是吃它的棋子（決定特效顏色） */
 BD.capFx=function(f,t,cap,mover){
-  var fx=BD.fxEl; if(!fx) return;
-  var pos=BD.at(t), u=BD.el.clientWidth/9;
   var fr=(f/9)|0, fc=f%9, tr=(t/9)|0, tc=t%9;
   if(BD.flip){ fr=9-fr; fc=8-fc; tr=9-tr; tc=8-tc; }
-  var dx=tc-fc, dy=tr-fr, len=Math.sqrt(dx*dx+dy*dy)||1; dx/=len; dy/=len;
+  capEffect(BD.fxEl,BD.el,BD.el.clientWidth/9,BD.at(t),tc-fc,tr-fr,cap,mover);
+};
+/* 吃子特效（象棋、暗棋共用）：host 放特效的圖層、board 要震動的棋盤、u 一格多寬、pos 位置、dx/dy 移動方向 */
+function capEffect(fx,board,u,pos,dx,dy,cap,mover){
+  if(!fx) return;
+  var len=Math.sqrt(dx*dx+dy*dy)||1; dx/=len; dy/=len;
   var col=mover>0?'#E3261A':'#1F4FB8', h=[];
   var side=(dx<-0.01)?-1:(dx>0.01)?1:(Math.random()<.5?-1:1);
   h.push('<b class="pc ghost '+(cap>0?'r':'b')+'" style="'+pos+';--fx:'+(side*u*1.9+dx*u*0.5).toFixed(1)+'px;--fy:'+(u*0.9+dy*u*0.3).toFixed(1)+'px;--rot:'+(side*240)+'deg">'+XQ.pieceChar(cap)+'</b>');
@@ -620,9 +694,9 @@ BD.capFx=function(f,t,cap,mover){
   h.push('<span class="eat '+(cap>0?'r':'b')+'" style="'+pos+'">吃掉 <b>'+XQ.pieceChar(cap)+'</b>'+(Math.abs(cap)===XQ.R?'！':'')+'</span>');
   var g=document.createElement('div'); g.className='fxg'; g.innerHTML=h.join(''); fx.appendChild(g);
   setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },1500);
-  BD.el.classList.remove('hit'); void BD.el.offsetWidth; BD.el.classList.add('hit');
-  setTimeout(function(){ BD.el.classList.remove('hit'); },700);
-};
+  board.classList.remove('hit'); void board.offsetWidth; board.classList.add('hit');
+  setTimeout(function(){ board.classList.remove('hit'); },700);
+}
 
 /* ---------- 電腦（Web Worker） ---------- */
 var AI={w:null, seq:0, cb:null, S:null};
@@ -846,20 +920,24 @@ async function ctrlAct(k){
 /* =====================================================================
    單機練習
    ===================================================================== */
-var getOpp=seg('segOpp',function(v){ $('aiOpts').hidden=(v!=='ai'); });
+var getGame=seg('segGame',function(){ updOpts(); lsSet('xq_game',getGame()); }), getOpp=seg('segOpp',function(){ updOpts(); });
+function updOpts(){ var dk=getGame()==='dk', ai=getOpp()==='ai'; $('aiOpts').hidden=!(ai&&!dk); $('dkOpts').hidden=!(ai&&dk); }
 var getSide=seg('segSide');
 (function(){
   var h=[]; for(var i=1;i<=5;i++) h.push('<button type="button" data-v="'+i+'" aria-pressed="'+(i===2?'true':'false')+'">'+LEVELS[i].name+'<small>'+LV_DESC[i]+'</small><span class="rec" id="rec'+i+'"></span></button>');
   $('segLv').innerHTML=h.join('');
 })();
 var getLv=seg('segLv');
-(function(){ var p=lsGet('xq_pref',null); if(p){ setSeg('segOpp',p.mode); setSeg('segLv',p.level); setSeg('segSide',p.side); $('aiOpts').hidden=(p.mode!=='ai'); } })();
+(function(){ var p=lsGet('xq_pref',null); if(p){ setSeg('segOpp',p.mode); setSeg('segLv',p.level); setSeg('segSide',p.side); }
+  setSeg('segGame',lsGet('xq_game','xq')); updOpts(); })();
 function showRecords(){
-  var st=lsGet('xq_stats',{});
-  for(var i=1;i<=5;i++){ var s=st[i], e=$('rec'+i); if(e) e.textContent=s?('你 '+s.w+' 勝 '+s.l+' 負'+(s.d?' '+s.d+' 和':'')):''; }
+  var st=lsGet('xq_stats',{}), ds=lsGet('xq_dstats',{}), fmt=function(s){ return s?('你 '+s.w+' 勝 '+s.l+' 負'+(s.d?' '+s.d+' 和':'')):''; };
+  for(var i=1;i<=5;i++){ var e=$('rec'+i); if(e) e.textContent=fmt(st[i]); }
+  for(var j=1;j<=3;j++){ var d=$('dkrec'+j); if(d) d.textContent=fmt(ds[j]); }
 }
 var LAST_CFG=null;
 $('startBtn').onclick=function(){
+  if(getGame()==='dk'){ var dc={mode:getOpp(), level:+getDkLv(), first:getDkFirst()}; lsSet('xq_dpref',dc); startDark(dc); return; }
   var cfg={mode:getOpp(), level:+getLv(), side:+getSide()};
   lsSet('xq_pref',cfg); startPractice(cfg);
 };
@@ -937,18 +1015,226 @@ function endPractice(){
   },900);
 }
 function goHome(){
-  olClose(); AI.cancel(); M.busy=false; M.token++;
-  var sv=lsGet('xq_practice',null);
-  if(sv && sv.moves && sv.moves.length){
-    var c=sv.cfg; $('resumeTxt').textContent='上一盤還沒下完：'+(c.mode==='ai'?'和電腦（'+LEVELS[c.level].name+'）':'兩人同一台')+'，已經走了 '+sv.moves.length+' 步。';
-    $('resume').hidden=false;
+  olClose(); AI.cancel(); M.busy=false; M.token++; DK.token++; DK.busy=false;
+  var sv=lsGet('xq_practice',null), dv=lsGet('xq_dark',null);
+  if(dv && dv.st && (!sv || !sv.moves || (dv.t||0)>(sv.t||0))){
+    var dc=dv.cfg; $('resumeTxt').textContent='上一盤暗棋還沒下完：'+(dc.mode==='ai'?'和電腦（'+DK_LV[dc.level]+'）':'兩人同一台')+'，已經下了 '+dv.st.ply+' 步。';
+    $('resume').hidden=false; RESUME='dk';
+  } else if(sv && sv.moves && sv.moves.length){
+    var c=sv.cfg; $('resumeTxt').textContent='上一盤象棋還沒下完：'+(c.mode==='ai'?'和電腦（'+LEVELS[c.level].name+'）':'兩人同一台')+'，已經走了 '+sv.moves.length+' 步。';
+    $('resume').hidden=false; RESUME='xq';
   } else $('resume').hidden=true;
   showRecords(); show('vHome');
 }
+var RESUME='xq';
 $('resumeBtn').onclick=function(){
+  if(RESUME==='dk'){ var dv=lsGet('xq_dark',null); if(dv&&dv.st) startDark(dv.cfg,dv); return; }
   var sv=lsGet('xq_practice',null); if(!sv) return;
   try{ var g=new Game(); sv.moves.forEach(function(m){ if(!g.isLegal(m)) throw 0; g.play(m); }); }catch(e){ lsDel('xq_practice'); goHome(); return; }
   startPractice(sv.cfg,sv.moves);
+};
+
+/* =====================================================================
+   暗棋（單機：和電腦、兩人同一台）
+   ===================================================================== */
+var DK_LV=['', '入門', '初級', '中級'], DK_LV_DESC=['', '常常亂翻亂吃', '會吃子、會躲', '會想兩步，翻棋也會算機率'];
+(function(){
+  var h=[]; for(var i=1;i<=3;i++) h.push('<button type="button" data-v="'+i+'" aria-pressed="'+(i===2?'true':'false')+'">'+DK_LV[i]+'<small>'+DK_LV_DESC[i]+'</small><span class="rec" id="dkrec'+i+'"></span></button>');
+  $('segDkLv').innerHTML=h.join('');
+})();
+var getDkLv=seg('segDkLv'), getDkFirst=seg('segDkFirst');
+(function(){ var p=lsGet('xq_dpref',null); if(p){ setSeg('segDkLv',p.level); setSeg('segDkFirst',p.first); } })();
+
+var DK={st:null, hist:[], log:[], last:null, cfg:null, mode:'ai', level:2, hp:0, over:null, sel:-1, targets:[], busy:false, hint:null, token:0};
+DK.init=function(){
+  var el=$('dkBoard'), L=[], r, c;
+  for(c=0;c<=8;c++) L.push('M'+(c*100)+' 0V400');
+  for(r=0;r<=4;r++) L.push('M0 '+(r*100)+'H800');
+  el.innerHTML='<svg viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true"><path d="'+L.join('')+'" fill="none" stroke="#6A4423" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>'+
+    '<div class="layer" id="dkLayer"></div><div class="fx" id="dkFx"></div>';
+  DK.el=el; DK.layer=$('dkLayer'); DK.fx=$('dkFx');
+  var setU=function(){ el.style.setProperty('--u',(el.clientWidth*0.114)+'px'); };
+  if(window.ResizeObserver) new ResizeObserver(setU).observe(el); else window.addEventListener('resize',setU);
+  setU();
+  el.addEventListener('click',function(e){
+    var rc=el.getBoundingClientRect(), c2=Math.floor((e.clientX-rc.left)/rc.width*8), r2=Math.floor((e.clientY-rc.top)/rc.height*4);
+    if(c2<0||c2>7||r2<0||r2>3) return;
+    DK.tap(r2*8+c2);
+  });
+};
+DK.at=function(i){ var r=(i/8)|0, c=i%8; return 'left:'+((c+0.5)*12.5)+'%;top:'+((r+0.5)*25)+'%'; };
+DK.myTurn=function(){ return DK.mode==='pass' || DK.st.turn===DK.hp; };
+DK.colorOf=function(pl){ return DK.st.color[pl]; };
+DK.name=function(pl){
+  if(DK.mode==='ai') return pl===DK.hp?'你':'電腦・'+DK_LV[DK.level];
+  return pl===0?'玩家一':'玩家二';
+};
+DK.draw=function(o){
+  o=o||{}; var st=DK.st, h=[], tg=DK.targets, i;
+  if(DK.last){ if(DK.last.f>=0) h.push('<i class="mk from" style="'+DK.at(DK.last.f)+'"></i>'); h.push('<i class="mk" style="'+DK.at(DK.last.t)+'"></i>'); }
+  for(i=0;i<32;i++){
+    var c=st.cells[i]; if(!c) continue;
+    if(!c.up) h.push('<b class="pc back" data-i="'+i+'" style="'+DK.at(i)+'"></b>');
+    else h.push('<b class="pc '+(c.p>0?'r':'b')+(i===DK.sel?' sel':'')+(tg.indexOf(i)>=0?' tgt':'')+'" data-i="'+i+'" style="'+DK.at(i)+'">'+DARK.ch(c.p)+'</b>');
+  }
+  for(i=0;i<tg.length;i++) if(!st.cells[tg[i]]) h.push('<i class="dot" style="'+DK.at(tg[i])+'"></i>');
+  if(DK.hint){ if(DK.hint.k==='f') h.push('<i class="hint" style="'+DK.at(DK.hint.i)+'"></i>'); else h.push('<i class="hint" style="'+DK.at(DK.hint.f)+'"></i><i class="hint" style="'+DK.at(DK.hint.t)+'"></i>'); }
+  DK.layer.innerHTML=h.join('');
+  var a=o.anim; if(!a) return;
+  if(a.k==='f'){ var fe=DK.layer.querySelector('[data-i="'+a.i+'"]'); if(fe) fe.classList.add('flipin'); return; }
+  var e=DK.layer.querySelector('[data-i="'+a.t+'"]');
+  if(e){ var to=e.getAttribute('style'); e.setAttribute('style',DK.at(a.f)); e.classList.add('moving'); void e.offsetWidth; e.setAttribute('style',to);
+    setTimeout(function(){ e.classList.remove('moving'); },300); }
+  if(a.cap){ var fr=(a.f/8)|0, fc=a.f%8, tr=(a.t/8)|0, tc=a.t%8; capEffect(DK.fx,DK.el,DK.el.clientWidth/8,DK.at(a.t),tc-fc,tr-fr,a.cap,st.cells[a.t].p); }
+};
+DK.bar=function(el,pl){
+  var col=DK.colorOf(pl), took=DK.st.lost[String(-col||0)]||[], h=[];
+  h.push('<span class="disc '+(col>0?'r':col<0?'b':'n')+'">'+(col>0?'帥':col<0?'將':'？')+'</span>');
+  h.push('<span class="pn"><b>'+esc(DK.name(pl))+'</b><small>'+(col?(col>0?'紅方':'黑方'):(pl===0?'先翻・還沒決定顏色':'後翻・還沒決定顏色'))+'</small></span>');
+  if(col && took.length) h.push('<span class="dkcaps" title="吃掉的棋子">'+took.map(function(p){ return '<span class="mini '+(p>0?'r':'b')+'">'+DARK.ch(p)+'</span>'; }).join('')+'</span>');
+  el.innerHTML=h.join('');
+  el.classList.toggle('turn',!DK.over && DK.st.turn===pl);
+};
+DK.render=function(o){
+  var bottom=(DK.mode==='ai')?DK.hp:0;
+  DK.draw(o); DK.bar($('dkBot'),bottom); DK.bar($('dkTop'),1-bottom);
+  var st=DK.st, t='', cls='', pl=st.turn, col=st.color[pl], who=DK.name(pl);
+  if(DK.over){
+    var w=DK.over.w, why=DARK.WHY[DK.over.why]||'';
+    if(w<0) t=why;
+    else if(DK.mode==='ai') t=(w===DK.hp?'你贏了！':'電腦贏了　')+why;
+    else t=DK.name(w)+'（'+(st.color[w]>0?'紅方':'黑方')+'）勝　'+why;
+    if(DK.mode==='ai'&&w===DK.hp) cls='good';
+  } else if(DK.busy) t='電腦思考中…';
+  else if(DK.hintText) t=DK.hintText;
+  else if(!col) t=(DK.mode==='ai'?'輪到你：':'輪到'+who+'：')+'翻開一顆棋，翻到什麼顏色就當那一方';
+  else t=(DK.mode==='ai'?'輪到你':'輪到'+who)+'（'+(col>0?'紅方':'黑方')+'）：翻棋、走一格，或吃子';
+  $('dkStatus').textContent=t; $('dkStatus').className='status'+(cls?' '+cls:'');
+  var lg=DK.log, lh=[];
+  if(!lg.length) lh.push('<li class="none">還沒有翻任何一顆</li>');
+  for(var i=0;i<lg.length;i++) lh.push('<li'+(i===lg.length-1?' class="last"':'')+'><span class="n">'+(i+1)+'.</span>'+(lg[i].html||esc(lg[i].txt||''))+'</li>');
+  var ol=$('dkLog'); ol.innerHTML=lh.join(''); ol.scrollTop=ol.scrollHeight;
+  if(DK.ctrl.undo) DK.ctrl.undo.disabled=!DK.hist.length || DK.busy;
+  if(DK.ctrl.hint) DK.ctrl.hint.disabled=!!DK.over || DK.busy || !DK.myTurn();
+};
+DK.ctrl={};
+DK.buildCtrl=function(){
+  var defs=DK.mode==='ai'?[['undo','悔棋'],['hint','提示'],['restart','重新開始']]:[['undo','悔棋'],['restart','重新開始']];
+  var el=$('dkCtrl'); el.innerHTML=''; DK.ctrl={};
+  defs.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=d[1];
+    b.onclick=function(){ DK.cmd(d[0]); }; el.appendChild(b); DK.ctrl[d[0]]=b; });
+};
+DK.cmd=async function(k){
+  if(k==='undo') return DK.undo();
+  if(k==='hint') return DK.showHint();
+  if(k==='restart'){
+    if(DK.st.ply && !DK.over && !(await confirmBox('重新開始？','這一盤會不見喔。','重新開始'))) return;
+    startDark(DK.cfg);
+  }
+};
+function startDark(cfg,saved){
+  AI.cancel(); olClose(); M.token++;
+  DK.cfg=cfg; DK.mode=cfg.mode; DK.level=cfg.level||2; DK.token++; DK.busy=false; DK.over=null; DK.sel=-1; DK.targets=[]; DK.hint=null; DK.hintText='';
+  if(saved){ DK.st=saved.st; DK.log=saved.log||[]; DK.last=saved.last||null; DK.hp=saved.hp||0; }
+  else {
+    DK.st=DARK.newGame(); DK.log=[]; DK.last=null;
+    DK.hp=(cfg.mode!=='ai')?0:(cfg.first==='me'?0:cfg.first==='ai'?1:(Math.random()<.5?0:1));
+  }
+  DK.hist=[];
+  if(!DK.el) DK.init();
+  DK.buildCtrl(); show('vDark'); DK.render();
+  if(!saved && cfg.mode==='ai' && cfg.first==='x') toast(DK.hp===0?'抽籤結果：你先翻':'抽籤結果：電腦先翻');
+  DK.over=DARK.result(DK.st); if(DK.over){ DK.render(); return; }
+  if(DK.mode==='ai' && DK.st.turn!==DK.hp) DK.aiTurn();
+}
+DK.save=function(){
+  if(DK.over || !DK.st.ply){ lsDel('xq_dark'); return; }
+  lsSet('xq_dark',{cfg:DK.cfg, st:DK.st, log:DK.log, last:DK.last, hp:DK.hp, t:Date.now()});
+};
+DK.tap=function(i){
+  if(DK.over || DK.busy || !DK.myTurn()) return;
+  var st=DK.st, c=st.cells[i], col=st.color[st.turn];
+  if(DK.sel>=0 && DK.targets.indexOf(i)>=0){
+    var f=DK.sel, a=DARK.actions(st).filter(function(x){ return x.k!=='f' && x.f===f && x.t===i; })[0];
+    DK.sel=-1; DK.targets=[]; if(a) DK.act(a); return;
+  }
+  if(c && !c.up){ DK.sel=-1; DK.targets=[]; DK.act({k:'f', i:i}); return; }
+  if(c && c.up && col && Math.sign(c.p)===col){
+    if(DK.sel===i){ DK.sel=-1; DK.targets=[]; DK.render(); return; }
+    var acts=DARK.actions(st).filter(function(x){ return x.k!=='f' && x.f===i; });
+    DK.sel=i; DK.targets=acts.map(function(x){ return x.t; }); DK.hint=null; DK.hintText=''; SND.play('pick');
+    if(!acts.length) toast('這顆棋現在動不了');
+    DK.render(); return;
+  }
+  if(c && c.up && col && Math.sign(c.p)!==col && DK.sel<0) toast('這是對方的棋，先點你自己的棋子');
+  if(DK.sel>=0){ DK.sel=-1; DK.targets=[]; DK.render(); }
+};
+DK.act=function(a){
+  DK.hist.push({st:DK.st, log:DK.log.slice(), last:DK.last});
+  var pl=DK.st.turn, r=DARK.apply(DK.st,a);
+  DK.st=r.st; DK.log.push({html:esc(DK.name(pl))+'：'+DK.logHtml(r.info)});
+  DK.last=(a.k==='f')?{f:-1,t:a.i}:{f:a.f,t:a.t};
+  DK.hint=null; DK.hintText='';
+  if(a.k==='f') SND.play('pick'); else if(a.k==='c') setTimeout(function(){ SND.play('cap'); },200); else SND.play('move');
+  if(r.info.assigned){
+    var me=(DK.mode==='ai')?(pl===DK.hp?'你是':'電腦是'):DK.name(pl)+'是';
+    toast(me+(r.info.side>0?'紅方':'黑方')+'！',2600);
+  }
+  DK.over=DARK.result(DK.st);
+  DK.render({anim:(a.k==='f')?{k:'f',i:a.i}:{k:a.k,f:a.f,t:a.t,cap:r.info.cap}});
+  DK.save();
+  if(DK.over){ DK.end(); return; }
+  if(DK.mode==='ai' && DK.st.turn!==DK.hp) DK.aiTurn();
+};
+DK.logHtml=function(info){
+  var pc=function(p){ return '<span class="'+(p>0?'pr':'pb')+'">'+(p>0?'紅':'黑')+DARK.ch(p)+'</span>'; };
+  if(info.k==='f') return '翻出 '+pc(info.p)+(info.assigned?'（當'+(info.p>0?'紅方':'黑方')+'）':'');
+  if(info.k==='c') return pc(info.p)+' 吃掉 '+pc(info.cap);
+  return pc(info.p)+' 走一格';
+};
+DK.aiTurn=function(){
+  var tok=++DK.token, st=DK.st; DK.busy=true; DK.render();
+  setTimeout(function(){
+    if(tok!==DK.token || DK.st!==st) return;
+    var a=DARK.ai(st,DK.level); DK.busy=false;
+    if(a) DK.act(a); else DK.render();
+  },650);
+};
+DK.undo=function(){
+  if(!DK.hist.length) return;
+  DK.token++; DK.busy=false;
+  do{ var h=DK.hist.pop(); DK.st=h.st; DK.log=h.log; DK.last=h.last; }
+  while(DK.mode==='ai' && DK.hist.length && DK.st.turn!==DK.hp);
+  DK.over=null; DK.sel=-1; DK.targets=[]; DK.hint=null; DK.hintText='';
+  DK.render(); DK.save();
+  if(DK.mode==='ai' && DK.st.turn!==DK.hp) DK.aiTurn();
+};
+DK.showHint=function(){
+  if(DK.over || DK.busy || !DK.myTurn()) return;
+  var a=DARK.ai(DK.st,3); if(!a) return;
+  var c=DK.st.cells;
+  DK.hint=a; DK.sel=-1; DK.targets=[];
+  DK.hintText=(a.k==='f')?'提示：翻開圈起來的那一顆':
+    (a.k==='c')?'提示：用 '+DARK.ch(c[a.f].p)+' 吃掉 '+DARK.ch(c[a.t].p):'提示：把 '+DARK.ch(c[a.f].p)+' 走到圈起來的地方';
+  DK.render();
+  var mine=a; setTimeout(function(){ if(DK.hint===mine){ DK.hint=null; DK.hintText=''; DK.render(); } },5000);
+};
+DK.end=function(){
+  var r=DK.over, win=(DK.mode==='ai' && r.w===DK.hp), lose=(DK.mode==='ai' && r.w>=0 && r.w!==DK.hp);
+  lsDel('xq_dark');
+  if(DK.mode==='ai'){ var ds=lsGet('xq_dstats',{}), s=ds[DK.level]||{w:0,l:0,d:0}; if(r.w<0) s.d++; else if(win) s.w++; else s.l++; ds[DK.level]=s; lsSet('xq_dstats',ds); }
+  setTimeout(function(){ SND.play(win||(DK.mode==='pass'&&r.w>=0)?'win':lose?'lose':'check'); },350);
+  var title=r.w<0?'和棋':DK.mode==='ai'?(win?'你贏了！':'電腦贏了'):DK.name(r.w)+'（'+(DK.st.color[r.w]>0?'紅方':'黑方')+'）勝';
+  var body='<span class="big">'+esc(DARK.WHY[r.why]||'')+'</span>一共下了 '+DK.st.ply+' 步'+(DK.mode==='ai'?'（'+DK_LV[DK.level]+'）':'');
+  if(win && DK.level<3) body+='<br>太厲害了！要不要挑戰「'+DK_LV[DK.level+1]+'」？';
+  setTimeout(function(){
+    var btns=[{t:'看棋盤',v:'look'},{t:'再下一盤',v:'again',cls:'pri'}];
+    if(win && DK.level<3) btns.push({t:'挑戰'+DK_LV[DK.level+1],v:'up',cls:'dark'});
+    dialog(title,body,btns).then(function(v){
+      if(v==='again') startDark(DK.cfg);
+      else if(v==='up'){ var c=Object.assign({},DK.cfg,{level:DK.level+1}); lsSet('xq_dpref',c); startDark(c); }
+    });
+  },1000);
 };
 
 /* =====================================================================
@@ -1533,7 +1819,7 @@ else {
     }).catch(function(){});
   }
 }
-window.XQAPP={M:M,OL:OL,Net:Net};
+window.XQAPP={M:M,OL:OL,Net:Net,DK:DK};
 })();
 </script>
 </body>
