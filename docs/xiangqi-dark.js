@@ -198,7 +198,13 @@ function ai(st,level,rand){
   return best;
 }
 
-var API={K:K,A:A,B:B,N:N,R:R,C:C,P:P, RANK:RANK, newGame:newGame, clone:clone, actions:actions, apply:apply, result:result,
+/* 連線用：從排好的 32 顆棋子開局；動作和數字互換（翻 = 格子 0–31，走／吃 = 32 + 起點*32 + 終點） */
+function fromLayout(arr){ return {cells:arr.map(function(p){ return {p:p, up:false}; }), turn:0, color:[0,0], quiet:0, ply:0, lost:{'1':[],'-1':[]}, reps:{}}; }
+function encode(a){ return a.k==='f'?a.i:32+a.f*32+a.t; }
+function decode(n,st){ if(n<32) return {k:'f', i:n}; n-=32; var f=(n/32)|0, t=n%32; return {k:st.cells[t]?'c':'m', f:f, t:t}; }
+function isLegal(st,a){ return actions(st).some(function(x){ return x.k===a.k && x.i===a.i && x.f===a.f && x.t===a.t; }); }
+
+var API={K:K,A:A,B:B,N:N,R:R,C:C,P:P, RANK:RANK, newGame:newGame, fromLayout:fromLayout, encode:encode, decode:decode, isLegal:isLegal, clone:clone, actions:actions, apply:apply, result:result,
   canEat:canEat, describe:describe, ch:ch, WHY:WHY, ai:ai, key:key, QUIET_LIMIT:QUIET_LIMIT};
 root.DARK=API;
 if(typeof module!=='undefined' && module.exports) module.exports=API;

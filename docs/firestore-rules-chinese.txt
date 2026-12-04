@@ -545,5 +545,81 @@ service cloud.firestore {
       allow update: if xqTeacher() || xqJoin() || xqPlay();
       allow delete: if xqTeacher() || resource.data.st == 'wait';
     }
+
+    // ===== 暗棋連線對戰（xiangqi.html）=====
+    // 選手還是 xqPlayer 那一組（同一個班級座號、同一組密碼），暗棋積分另外放在 dkPlayer。
+    // 對局放在 dkGame，欄位和 xqGame 一樣，多一個打亂過的排法 lay；加入、下棋沿用 xqJoin()、xqPlay()。
+    function dkGameBefore(gid) {
+      return get(/databases/$(database)/documents/dkGame/$(gid)).data;
+    }
+    function dkGameAfter(gid) {
+      return getAfter(/databases/$(database)/documents/dkGame/$(gid)).data;
+    }
+    function xqPlayerOf(pid) {
+      return get(/databases/$(database)/documents/xqPlayer/$(pid)).data;
+    }
+
+    // 暗棋積分：第一次玩連線暗棋時自動開一份，名字、班級、座號要和選手資料一樣
+    match /dkPlayer/{pid} {
+      allow read: if true;
+      allow create: if exists(/databases/$(database)/documents/xqPlayer/$(pid))
+        && request.resource.data.keys().hasOnly(['cls', 'seat', 'name', 'elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.keys().hasAll(['cls', 'seat', 'name', 'elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.cls == xqPlayerOf(pid).cls
+        && request.resource.data.seat == xqPlayerOf(pid).seat
+        && request.resource.data.name == xqPlayerOf(pid).name
+        && request.resource.data.elo == 1200
+        && request.resource.data.w == 0 && request.resource.data.l == 0
+        && request.resource.data.d == 0 && request.resource.data.g == 0
+        && request.resource.data.lg == ''
+        && request.resource.data.at == request.time;
+      allow update: if xqTeacher() || (
+           request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['elo', 'w', 'l', 'd', 'g', 'lg', 'at'])
+        && request.resource.data.elo is int
+        && request.resource.data.elo >= 100 && request.resource.data.elo <= 3000
+        && request.resource.data.elo - resource.data.elo <= 50
+        && resource.data.elo - request.resource.data.elo <= 50
+        && request.resource.data.g == resource.data.g + 1
+        && request.resource.data.at == request.time
+        && request.resource.data.lg is string
+        && request.resource.data.lg != resource.data.lg
+        && dkGameBefore(request.resource.data.lg).st == 'play'
+        && dkGameAfter(request.resource.data.lg).st == 'end'
+        && pid in [dkGameAfter(request.resource.data.lg).r, dkGameAfter(request.resource.data.lg).b]
+        && xqCount(request.resource.data, resource.data, dkGameAfter(request.resource.data.lg), pid));
+      allow delete: if xqTeacher();
+    }
+
+    // 暗棋對局：大家都看得到；等人加入的房間誰都可以取消
+    match /dkGame/{gid} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0', 'lay'])
+        && request.resource.data.keys().hasAll(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0', 'lay'])
+        && request.resource.data.st == 'wait'
+        && request.resource.data.host is string
+        && exists(/databases/$(database)/documents/xqPlayer/$(request.resource.data.host))
+        && ((request.resource.data.r == request.resource.data.host && request.resource.data.b == '')
+            || (request.resource.data.b == request.resource.data.host && request.resource.data.r == ''))
+        && request.resource.data.rn is string && request.resource.data.rn.size() <= 3
+        && request.resource.data.bn is string && request.resource.data.bn.size() <= 3
+        && request.resource.data.re is int && request.resource.data.be is int
+        && request.resource.data.tc in [3, 5, 10, 15, 20]
+        && request.resource.data.rt == request.resource.data.tc * 60000
+        && request.resource.data.bt == request.resource.data.tc * 60000
+        && request.resource.data.mv is list && request.resource.data.mv.size() == 0
+        && request.resource.data.dw == '' && request.resource.data.res == ''
+        && request.resource.data.why == ''
+        && request.resource.data.dr == 0 && request.resource.data.db == 0
+        && request.resource.data.at == request.time
+        && request.resource.data.t0 == request.time
+        && request.resource.data.lay is string && request.resource.data.lay.matches('[A-O]{32}');
+      allow update: if xqTeacher() || xqJoin() || xqPlay();
+      allow delete: if xqTeacher() || resource.data.st == 'wait';
+    }
   }
 }

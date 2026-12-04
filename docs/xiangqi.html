@@ -204,6 +204,8 @@ label.f small{display:block; font-weight:400; color:var(--soft); font-size:13px;
 .mecard .who b{font-size:22px}
 .mecard .elo{font-size:30px; font-weight:800; color:var(--red); font-variant-numeric:tabular-nums}
 .mecard .elo small{font-size:14px; color:var(--soft); font-weight:600}
+.mecard .elo{line-height:1.15; text-align:right}
+.mecard .elo .dke{font-size:22px; color:var(--blk)}
 .grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px}
 .list{list-style:none; margin:0; padding:0; display:grid; gap:8px}
 .list li{display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:#fff}
@@ -350,6 +352,7 @@ table.rank tr.me td{background:#FFF3C4}
     </div>
     <aside class="side">
       <div class="status" id="dkStatus" aria-live="polite"></div>
+      <div class="offer" id="dkOffer" hidden><span>對方提議和棋，你同意嗎？</span><button class="btn sm" type="button" id="dkOffYes">同意和棋</button><button class="btn sm" type="button" id="dkOffNo">繼續下</button></div>
       <div class="ctrl" id="dkCtrl"></div>
       <div class="dkrule"><b>大小</b>：帥＞仕＞相＞俥＞傌＞炮＞兵<br>兵可以吃帥、帥不能吃兵<br>炮要隔一顆才能吃，什麼都能吃</div>
       <div class="movesbox"><h3>紀錄</h3><ol class="moves dklog" id="dkLog"></ol></div>
@@ -394,7 +397,12 @@ table.rank tr.me td{background:#FFF3C4}
     <div class="grid2">
       <div class="panel">
         <h2>開一個房間</h2>
-        <h3>我要下</h3>
+        <h3>下什麼</h3>
+        <div class="seg" id="segKind">
+          <button type="button" data-v="xq" aria-pressed="true">象棋</button>
+          <button type="button" data-v="dk" aria-pressed="false">暗棋</button>
+        </div>
+        <h3 id="colorLab">我要下</h3>
         <div class="seg" id="segColor">
           <button type="button" data-v="r" aria-pressed="false">紅方<small>先走</small></button>
           <button type="button" data-v="b" aria-pressed="false">黑方<small>後走</small></button>
@@ -443,9 +451,10 @@ table.rank tr.me td{background:#FFF3C4}
   <button class="btn sm ghost back" type="button" id="rankBack">← 返回</button>
   <div class="panel">
     <h2>排行榜</h2>
+    <div class="tabs seg" id="rankKind"><button type="button" data-v="xq" aria-pressed="true">象棋積分</button><button type="button" data-v="dk" aria-pressed="false">暗棋積分</button></div>
     <div class="tabs seg" id="rankTabs"></div>
     <div class="scrollx"><table class="rank" id="rankTbl"></table></div>
-    <p class="note">至少下過一盤連線對戰才會上榜。積分從 1200 開始。</p>
+    <p class="note">至少下過一盤連線對戰才會上榜。象棋、暗棋的積分分開算，都從 1200 開始。</p>
   </div>
 </section>
 
@@ -545,8 +554,8 @@ table.rank tr.me td{background:#FFF3C4}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box"><h2 id="dlgT"></h2><div class="body" id="dlgB"></div><div class="foot" id="dlgF"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="xiangqi-engine.js?v=12041228"></script>
-<script src="xiangqi-dark.js?v=12041228"></script>
+<script src="xiangqi-engine.js?v=12041255"></script>
+<script src="xiangqi-dark.js?v=12041255"></script>
 <script>
 (function(){
 'use strict';
@@ -735,7 +744,7 @@ document.addEventListener('click',function(e){ var b=e.target.closest('[data-go]
 $('rankBack').onclick=function(){ go(RANK_BACK); };
 $('rulesBack').onclick=function(){ go(RANK_BACK); };
 $('brand').onclick=async function(){
-  if(CUR==='vPlay' && M.mode==='online' && OL.d && OL.d.st==='play'){
+  if(((CUR==='vPlay' && M.mode==='online')||(CUR==='vDark' && DK.mode==='online')) && OL.d && OL.d.st==='play'){
     if(!(await confirmBox('離開對局？','棋還沒下完，離開後你的時間會繼續走。<br>之後可以從大廳「回到對局」。','離開'))) return;
   }
   if(CUR==='vWait'){ await cancelRoom(); }
@@ -1063,12 +1072,29 @@ DK.init=function(){
   });
 };
 DK.at=function(i){ var r=(i/8)|0, c=i%8; return 'left:'+((c+0.5)*12.5)+'%;top:'+((r+0.5)*25)+'%'; };
-DK.myTurn=function(){ return DK.mode==='pass' || DK.st.turn===DK.hp; };
+DK.myTurn=function(){
+  if(DK.mode==='pass') return true;
+  if(DK.mode==='ai') return DK.st.turn===DK.hp;
+  if(DK.mode==='online') return !!(OL.d && OL.d.st==='play' && DK.st.turn===DK.hp && !OL.sending);
+  return false;
+};
+DK.online=function(){ return DK.mode==='online'||DK.mode==='watch'||DK.mode==='review'; };
 DK.colorOf=function(pl){ return DK.st.color[pl]; };
 DK.name=function(pl){
   if(DK.mode==='ai') return pl===DK.hp?'你':'電腦・'+DK_LV[DK.level];
+  if(DK.online()){ var n=DK.names||{}, pid=pl===0?n.r:n.b;
+    if(DK.mode==='online' && ME && pid===ME.pid) return '你';
+    return (pl===0?n.rn:n.bn)||'?'; }
   return pl===0?'玩家一':'玩家二';
 };
+function dkWhyText(o){
+  if(!o) return '';
+  var loser=o.w>=0?DK.name(1-o.w):'';
+  var lz=(loser==='你')?'你':loser+' ';
+  if(o.why==='time') return lz+'超時'; if(o.why==='resign') return lz+'認輸';
+  if(o.why==='agree') return '雙方同意和棋'; if(o.why==='abort') return WHY.abort;
+  return DARK.WHY[o.why]||o.why||'';
+}
 DK.draw=function(o){
   o=o||{}; var st=DK.st, h=[], tg=DK.targets, i;
   if(DK.last){ if(DK.last.f>=0) h.push('<i class="mk from" style="'+DK.at(DK.last.f)+'"></i>'); h.push('<i class="mk" style="'+DK.at(DK.last.t)+'"></i>'); }
@@ -1090,25 +1116,34 @@ DK.draw=function(o){
 DK.bar=function(el,pl){
   var col=DK.colorOf(pl), took=DK.st.lost[String(-col||0)]||[], h=[];
   h.push('<span class="disc '+(col>0?'r':col<0?'b':'n')+'">'+(col>0?'帥':col<0?'將':'？')+'</span>');
-  h.push('<span class="pn"><b>'+esc(DK.name(pl))+'</b><small>'+(col?(col>0?'紅方':'黑方'):(pl===0?'先翻・還沒決定顏色':'後翻・還沒決定顏色'))+'</small></span>');
+  var sub=col?(col>0?'紅方':'黑方'):(pl===0?'先翻・還沒決定顏色':'後翻・還沒決定顏色');
+  if(DK.online() && DK.names){ var n=DK.names, pid=pl===0?n.r:n.b, el2=pl===0?n.re:n.be; sub+='・'+(pid||'')+(el2?'・暗棋 '+el2:''); }
+  h.push('<span class="pn"><b>'+esc(DK.name(pl))+(DK.mode==='online'&&DK.name(pl)==='你'?'':'')+'</b><small>'+esc(sub)+'</small></span>');
   if(col && took.length) h.push('<span class="dkcaps" title="吃掉的棋子">'+took.map(function(p){ return '<span class="mini '+(p>0?'r':'b')+'">'+DARK.ch(p)+'</span>'; }).join('')+'</span>');
+  if(DK.mode==='online'||DK.mode==='watch') h.push('<span class="clock" data-side="'+(pl===0?1:-1)+'"></span>');
   el.innerHTML=h.join('');
   el.classList.toggle('turn',!DK.over && DK.st.turn===pl);
 };
 DK.render=function(o){
-  var bottom=(DK.mode==='ai')?DK.hp:0;
+  var bottom=(DK.mode==='ai'||DK.online())?DK.hp:0;
   DK.draw(o); DK.bar($('dkBot'),bottom); DK.bar($('dkTop'),1-bottom);
   var st=DK.st, t='', cls='', pl=st.turn, col=st.color[pl], who=DK.name(pl);
   if(DK.over){
-    var w=DK.over.w, why=DARK.WHY[DK.over.why]||'';
-    if(w<0) t=why;
+    var w=DK.over.w, why=dkWhyText(DK.over);
+    if(DK.over.why==='abort') t='本局不計分：'+why;
+    else if(w<0) t=why;
     else if(DK.mode==='ai') t=(w===DK.hp?'你贏了！':'電腦贏了　')+why;
+    else if(DK.mode==='online') t=(w===DK.hp?'你贏了！':'這盤輸了　')+why;
     else t=DK.name(w)+'（'+(st.color[w]>0?'紅方':'黑方')+'）勝　'+why;
-    if(DK.mode==='ai'&&w===DK.hp) cls='good';
-  } else if(DK.busy) t='電腦思考中…';
+    if((DK.mode==='ai'||DK.mode==='online')&&w===DK.hp) cls='good';
+  } else if(DK.mode==='review') t='看棋盤';
+  else if(DK.mode==='watch') t='觀戰中・輪到 '+who+(col?'（'+(col>0?'紅方':'黑方')+'）':'');
+  else if(DK.mode==='online' && OL.sending) t='送出中…';
+  else if(DK.mode==='online' && pl!==DK.hp) t='等對手下…'+(OL.d&&OL.d.dw===(OL.side>0?'r':'b')?'　已提議和棋，等對方回答':'');
+  else if(DK.busy) t='電腦思考中…';
   else if(DK.hintText) t=DK.hintText;
-  else if(!col) t=(DK.mode==='ai'?'輪到你：':'輪到'+who+'：')+'翻開一顆棋，翻到什麼顏色就當那一方';
-  else t=(DK.mode==='ai'?'輪到你':'輪到'+who)+'（'+(col>0?'紅方':'黑方')+'）：翻棋、走一格，或吃子';
+  else if(!col) t=(DK.mode!=='pass'?'輪到你：':'輪到'+who+'：')+'翻開一顆棋，翻到什麼顏色就當那一方';
+  else t=(DK.mode!=='pass'?'輪到你':'輪到'+who)+'（'+(col>0?'紅方':'黑方')+'）：翻棋、走一格，或吃子';
   $('dkStatus').textContent=t; $('dkStatus').className='status'+(cls?' '+cls:'');
   var lg=DK.log, lh=[];
   if(!lg.length) lh.push('<li class="none">還沒有翻任何一顆</li>');
@@ -1116,15 +1151,25 @@ DK.render=function(o){
   var ol=$('dkLog'); ol.innerHTML=lh.join(''); ol.scrollTop=ol.scrollHeight;
   if(DK.ctrl.undo) DK.ctrl.undo.disabled=!DK.hist.length || DK.busy;
   if(DK.ctrl.hint) DK.ctrl.hint.disabled=!!DK.over || DK.busy || !DK.myTurn();
+  var live=!DK.over && OL.d && OL.d.st==='play';
+  if(DK.ctrl.draw){ DK.ctrl.draw.disabled=!live||!!(OL.d&&OL.d.dw); DK.ctrl.draw.hidden=!live; }
+  if(DK.ctrl.resign){ DK.ctrl.resign.disabled=!live; DK.ctrl.resign.hidden=!live; }
+  if(DK.ctrl.lobby){ DK.ctrl.lobby.className='btn'+((DK.over||DK.mode==='watch')?' dark':''); DK.ctrl.lobby.hidden=(DK.mode==='online'&&live); }
+  updateClocks();
 };
 DK.ctrl={};
 DK.buildCtrl=function(){
-  var defs=DK.mode==='ai'?[['undo','悔棋'],['hint','提示'],['restart','重新開始']]:[['undo','悔棋'],['restart','重新開始']];
+  var defs={ai:[['undo','悔棋'],['hint','提示'],['restart','重新開始']], pass:[['undo','悔棋'],['restart','重新開始']],
+    online:[['draw','提和'],['resign','認輸'],['lobby','回大廳']], watch:[['lobby','回大廳']], review:[['back','返回']]}[DK.mode]||[];
   var el=$('dkCtrl'); el.innerHTML=''; DK.ctrl={};
-  defs.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=d[1];
+  defs.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='btn'+(d[0]==='resign'?' ghost':''); b.textContent=d[1];
     b.onclick=function(){ DK.cmd(d[0]); }; el.appendChild(b); DK.ctrl[d[0]]=b; });
 };
 DK.cmd=async function(k){
+  if(k==='draw') return olOfferDraw();
+  if(k==='resign') return olResign();
+  if(k==='lobby') return goLobby();
+  if(k==='back') return DK.backTo?DK.backTo():goHome();
   if(k==='undo') return DK.undo();
   if(k==='hint') return DK.showHint();
   if(k==='restart'){
@@ -1148,6 +1193,7 @@ function startDark(cfg,saved){
   if(DK.mode==='ai' && DK.st.turn!==DK.hp) DK.aiTurn();
 }
 DK.save=function(){
+  if(DK.mode!=='ai' && DK.mode!=='pass') return;
   if(DK.over || !DK.st.ply){ lsDel('xq_dark'); return; }
   lsSet('xq_dark',{cfg:DK.cfg, st:DK.st, log:DK.log, last:DK.last, hp:DK.hp, t:Date.now()});
 };
@@ -1169,19 +1215,25 @@ DK.tap=function(i){
   if(c && c.up && col && Math.sign(c.p)!==col && DK.sel<0) toast('這是對方的棋，先點你自己的棋子');
   if(DK.sel>=0){ DK.sel=-1; DK.targets=[]; DK.render(); }
 };
-DK.act=function(a){
-  DK.hist.push({st:DK.st, log:DK.log.slice(), last:DK.last});
+/* 做一步：更新局面、紀錄、音效，回傳動畫資訊（練習、連線共用） */
+DK.applyAct=function(a){
   var pl=DK.st.turn, r=DARK.apply(DK.st,a);
   DK.st=r.st; DK.log.push({html:esc(DK.name(pl))+'：'+DK.logHtml(r.info)});
   DK.last=(a.k==='f')?{f:-1,t:a.i}:{f:a.f,t:a.t};
   DK.hint=null; DK.hintText='';
   if(a.k==='f') SND.play('pick'); else if(a.k==='c') setTimeout(function(){ SND.play('cap'); },200); else SND.play('move');
   if(r.info.assigned){
-    var me=(DK.mode==='ai')?(pl===DK.hp?'你是':'電腦是'):DK.name(pl)+'是';
+    var me=(DK.mode==='ai')?(pl===DK.hp?'你是':'電腦是'):(DK.name(pl)==='你'?'你是':DK.name(pl)+' 是');
     toast(me+(r.info.side>0?'紅方':'黑方')+'！',2600);
   }
+  return (a.k==='f')?{k:'f',i:a.i}:{k:a.k,f:a.f,t:a.t,cap:r.info.cap};
+};
+DK.act=function(a){
+  if(DK.mode==='online') return dkOnlineAct(a);
+  DK.hist.push({st:DK.st, log:DK.log.slice(), last:DK.last});
+  var anim=DK.applyAct(a);
   DK.over=DARK.result(DK.st);
-  DK.render({anim:(a.k==='f')?{k:'f',i:a.i}:{k:a.k,f:a.f,t:a.t,cap:r.info.cap}});
+  DK.render({anim:anim});
   DK.save();
   if(DK.over){ DK.end(); return; }
   if(DK.mode==='ai' && DK.st.turn!==DK.hp) DK.aiTurn();
@@ -1219,6 +1271,65 @@ DK.showHint=function(){
   DK.render();
   var mine=a; setTimeout(function(){ if(DK.hint===mine){ DK.hint=null; DK.hintText=''; DK.render(); } },5000);
 };
+/* ---- 連線暗棋 ---- */
+function dkEnter(d){
+  AI.cancel(); M.token++;
+  DK.mode=OL.side?'online':'watch'; DK.hp=(OL.side===-1)?1:0; DK.cfg=null;
+  DK.token++; DK.busy=false; DK.over=null; DK.sel=-1; DK.targets=[]; DK.hint=null; DK.hintText=''; DK.hist=[]; DK.codes=null; DK.st=null;
+  if(!DK.el) DK.init();
+  DK.buildCtrl(); show('vDark');
+  if(OL.side && d.mv.length===0) toast(OL.side>0?'開始了！你先翻':'開始了！等對手先翻',3200);
+}
+function dkRebuild(d){
+  var st=DARK.fromLayout(decodeLay(d.lay,d.id)), log=[], last=null, codes=[];
+  for(var i=0;i<d.mv.length;i++){
+    var a=DARK.decode(d.mv[i],st); if(!DARK.isLegal(st,a)){ toast('收到一步不合規則的棋，已經略過'); break; }
+    var pl=st.turn, r=DARK.apply(st,a); st=r.st; codes.push(d.mv[i]);
+    log.push({html:esc(DK.name(pl))+'：'+DK.logHtml(r.info)}); last=(a.k==='f')?{f:-1,t:a.i}:{f:a.f,t:a.t};
+  }
+  DK.st=st; DK.log=log; DK.last=last; DK.codes=codes; DK.sel=-1; DK.targets=[];
+}
+function dkOnData(d){
+  if(!OL.gotPlay){ OL.gotPlay=true; dkEnter(d); }
+  DK.names={r:d.r,b:d.b,rn:d.rn,bn:d.bn,re:d.re,be:d.be};
+  var anim=null, mv=d.mv, n=DK.codes?DK.codes.length:-1, prefix=n>=0 && n<=mv.length;
+  for(var i=0;prefix&&i<n;i++) if(DK.codes[i]!==mv[i]) prefix=false;
+  if(prefix && mv.length===n+1){
+    var a=DARK.decode(mv[n],DK.st);
+    if(DARK.isLegal(DK.st,a)){ anim=DK.applyAct(a); DK.codes.push(mv[n]); DK.sel=-1; DK.targets=[]; } else dkRebuild(d);
+  } else if(!prefix || mv.length!==n) dkRebuild(d);
+  if(d.st==='end') DK.over={w:d.res==='r'?0:d.res==='b'?1:-1, why:d.res==='x'?'abort':d.why};
+  DK.render({anim:anim});
+  if(d.st==='end' && !OL.endShown){ OL.endShown=true; ssDel('xq_gid'); olEnd(d); }
+  var offerMe=d.st==='play' && OL.side && d.dw && d.dw!==(OL.side>0?'r':'b');
+  if(offerMe && $('dkOffer').hidden) SND.play('check');
+  $('dkOffer').hidden=!offerMe;
+}
+function dkOnlineAct(a){
+  var d=OL.d; if(!d||d.st!=='play') return;
+  var len=d.mv.length, mine=(OL.side>0?d.rt:d.bt)-(performance.now()-OL.recvAt);
+  if(mine<=0){ toast('時間到了'); return; }
+  if(!DARK.isLegal(DK.st,a)) return;
+  var code=DARK.encode(a), anim=DK.applyAct(a); DK.codes.push(code);
+  var res=DARK.result(DK.st), patch={mv:d.mv.concat([code]), dw:'', rt:d.rt, bt:d.bt};
+  if(OL.side>0) patch.rt=Math.max(1,Math.round(mine)); else patch.bt=Math.max(1,Math.round(mine));
+  if(res){ patch.res=res.w===0?'r':res.w===1?'b':'d'; patch.why=res.why; }
+  OL.sending=true; DK.render({anim:anim});
+  Net.commit('dk',OL.gid,len,patch).then(function(){ OL.sending=false; DK.render(); },function(e){
+    OL.sending=false; toast('這步沒有送出：'+netErr(e),3500);
+    if(OL.d){ dkRebuild(OL.d); DK.render(); }
+  });
+}
+function dkReview(g,back){
+  olClose(); AI.cancel(); M.token++;
+  DK.mode='review'; DK.names={r:g.r,b:g.b,rn:g.rn,bn:g.bn,re:g.re,be:g.be}; DK.hp=(ME&&g.b===ME.pid)?1:0; DK.backTo=back;
+  DK.token++; DK.busy=false; DK.hint=null; DK.hintText=''; DK.hist=[];
+  if(!DK.el) DK.init();
+  dkRebuild(g); DK.over={w:g.res==='r'?0:g.res==='b'?1:-1, why:g.res==='x'?'abort':g.why};
+  DK.buildCtrl(); show('vDark'); DK.render();
+}
+$('dkOffYes').onclick=function(){ $('dkOffer').hidden=true; $('offYes').onclick(); };
+$('dkOffNo').onclick=function(){ $('dkOffer').hidden=true; $('offNo').onclick(); };
 DK.end=function(){
   var r=DK.over, win=(DK.mode==='ai' && r.w===DK.hp), lose=(DK.mode==='ai' && r.w>=0 && r.w!==DK.hp);
   lsDel('xq_dark');
@@ -1292,25 +1403,40 @@ FireNet.login=function(pid,pin){
   return withTimeout(FireNet.col('xqPin').doc(pid).set({p:pin,at:FireNet.TS()})).then(function(){ return true; },
     function(e){ if(e&&e.code==='permission-denied') return false; throw e; });
 };
-FireNet.create=function(me,color,tc){
-  var ref=FireNet.col('xqGame').doc(), ts=FireNet.TS(), red=(color==='r')||(color==='x'&&Math.random()<.5);
-  var d={st:'wait',host:me.pid,r:red?me.pid:'',b:red?'':me.pid,rn:red?me.name:'',bn:red?'':me.name,re:red?me.elo:0,be:red?0:me.elo,
+/* 象棋、暗棋共用同一套連線程式，只是存在不同的集合 */
+function GC(k){ return k==='dk'?'dkGame':'xqGame'; }
+function PC(k){ return k==='dk'?'dkPlayer':'xqPlayer'; }
+function tagK(k){ return function(d){ if(d) d.kind=k; return d; }; }
+function eloOf(me,k){ return k==='dk'?(me.dkElo||1200):me.elo; }
+/* 暗棋的排法存在對局裡，用對局代號打亂，不會直接看出來 */
+function layRng(gid){ var h=2166136261; for(var i=0;i<gid.length;i++){ h^=gid.charCodeAt(i); h=Math.imul(h,16777619); } var s=h|0;
+  return function(){ s=(s+0x6D2B79F5)|0; var t=Math.imul(s^(s>>>15),1|s); t=(t+Math.imul(t^(t>>>7),61|t))^t; return (t^(t>>>14))>>>0; }; }
+function encodeLay(arr,gid){ var r=layRng(gid), out=''; for(var i=0;i<32;i++) out+=String.fromCharCode(65+((arr[i]+7+r()%15)%15)); return out; }
+function decodeLay(str,gid){ var r=layRng(gid), arr=[]; for(var i=0;i<32;i++){ var e=str.charCodeAt(i)-65; arr.push(((e-r()%15)%15+15)%15-7); } return arr; }
+function newRoom(k,me,color,tc,id,ts){
+  var red=(color==='r')||(color==='x'&&Math.random()<.5), el=eloOf(me,k);
+  var d={st:'wait',host:me.pid,r:red?me.pid:'',b:red?'':me.pid,rn:red?me.name:'',bn:red?'':me.name,re:red?el:0,be:red?0:el,
          tc:tc,rt:tc*60000,bt:tc*60000,mv:[],dw:'',res:'',why:'',dr:0,db:0,at:ts,t0:ts};
-  return withTimeout(ref.set(d)).then(function(){ return ref.id; });
+  if(k==='dk') d.lay=encodeLay(DARK.newGame().cells.map(function(c){ return c.p; }),id);
+  return d;
+}
+FireNet.create=function(k,me,color,tc){
+  var ref=FireNet.col(GC(k)).doc(), ts=FireNet.TS();
+  return withTimeout(ref.set(newRoom(k,me,color,tc,ref.id,ts))).then(function(){ return ref.id; });
 };
-FireNet.cancel=function(gid){ return withTimeout(FireNet.col('xqGame').doc(gid).delete(),8000); };
-FireNet.join=function(gid,me){
-  var db=FireNet.db, ref=FireNet.col('xqGame').doc(gid);
+FireNet.cancel=function(k,gid){ return withTimeout(FireNet.col(GC(k)).doc(gid).delete(),8000); };
+FireNet.join=function(k,gid,me){
+  var db=FireNet.db, ref=FireNet.col(GC(k)).doc(gid);
   return withTimeout(db.runTransaction(async function(tx){
     var s=await tx.get(ref); if(!s.exists) throw fail('gone'); var g=s.data();
     if(g.st!=='wait') throw fail('taken'); if(g.host===me.pid) throw fail('self');
-    var u={st:'play',at:FireNet.TS()};
-    if(!g.r){ u.r=me.pid; u.rn=me.name; u.re=me.elo; } else { u.b=me.pid; u.bn=me.name; u.be=me.elo; }
+    var u={st:'play',at:FireNet.TS()}, el=eloOf(me,k);
+    if(!g.r){ u.r=me.pid; u.rn=me.name; u.re=el; } else { u.b=me.pid; u.bn=me.name; u.be=el; }
     tx.update(ref,u);
   }));
 };
-FireNet.commit=function(gid,expectLen,patch){
-  var db=FireNet.db, ref=FireNet.col('xqGame').doc(gid);
+FireNet.commit=function(k,gid,expectLen,patch){
+  var db=FireNet.db, ref=FireNet.col(GC(k)).doc(gid);
   return withTimeout(db.runTransaction(async function(tx){
     var s=await tx.get(ref); if(!s.exists) throw fail('gone'); var g=s.data();
     if(g.st!=='play') throw fail('ended'); if(g.mv.length!==expectLen) throw fail('stale');
@@ -1318,7 +1444,7 @@ FireNet.commit=function(gid,expectLen,patch){
     if(patch.res){
       upd.st='end'; upd.dr=0; upd.db=0;
       if(patch.res!=='x'){
-        var rr=FireNet.col('xqPlayer').doc(g.r), rb=FireNet.col('xqPlayer').doc(g.b);
+        var rr=FireNet.col(PC(k)).doc(g.r), rb=FireNet.col(PC(k)).doc(g.b);
         var sr=await tx.get(rr), sb=await tx.get(rb);
         var er=sr.exists?sr.data().elo:g.re, eb=sb.exists?sb.data().elo:g.be, sc=patch.res==='r'?1:patch.res==='b'?0:0.5;
         upd.dr=eloDelta(er,eb,sc); upd.db=eloDelta(eb,er,1-sc);
@@ -1329,50 +1455,75 @@ FireNet.commit=function(gid,expectLen,patch){
     tx.update(ref,upd); pw.forEach(function(x){ tx.update(x[0],x[1]); });
   }),20000);
 };
-FireNet.watchGame=function(gid,cb){ return FireNet.col('xqGame').doc(gid).onSnapshot(function(s){ cb(norm(s)); },function(e){ cb(null,e); }); };
-FireNet.watchRooms=function(cb){ return FireNet.col('xqGame').where('st','==','wait').onSnapshot(function(qs){ cb(qs.docs.map(norm)); },function(e){ cb(null,e); }); };
-FireNet.listPlaying=function(){ return withTimeout(FireNet.col('xqGame').where('st','==','play').get()).then(function(qs){ return qs.docs.map(norm); }); };
-FireNet.mine=function(pid,st){
-  var c=FireNet.col('xqGame');
-  return withTimeout(Promise.all([c.where('r','==',pid).where('st','==',st).get(), c.where('b','==',pid).where('st','==',st).get()]))
-    .then(function(a){ return a[0].docs.concat(a[1].docs).map(norm); });
+FireNet.watchGame=function(k,gid,cb){ return FireNet.col(GC(k)).doc(gid).onSnapshot(function(s){ cb(tagK(k)(norm(s))); },function(e){ cb(null,e); }); };
+/* 等人挑戰的房間：兩種一起聽。暗棋規則還沒發布時，暗棋那邊讀不到也不影響象棋 */
+FireNet.watchRooms=function(cb){
+  var parts={xq:[],dk:[]}, uns=[];
+  ['xq','dk'].forEach(function(k){
+    uns.push(FireNet.col(GC(k)).where('st','==','wait').onSnapshot(function(qs){ parts[k]=qs.docs.map(norm).map(tagK(k)); cb(parts.xq.concat(parts.dk)); },
+      function(e){ if(k==='xq') cb(null,e); else { parts.dk=[]; cb(parts.xq); } }));
+  });
+  return function(){ uns.forEach(function(u){ u(); }); };
 };
-FireNet.leaderboard=function(){ return withTimeout(FireNet.col('xqPlayer').orderBy('elo','desc').limit(400).get()).then(function(qs){ return qs.docs.map(norm); }); };
-FireNet.getGame=function(gid){ return withTimeout(FireNet.col('xqGame').doc(gid).get()).then(norm); };
+function bothKinds(fn){ return Promise.all(['xq','dk'].map(function(k){ return fn(k).then(function(l){ return l.map(tagK(k)); },function(e){ if(k==='xq') throw e; return []; }); }))
+  .then(function(a){ return a[0].concat(a[1]); }); }
+FireNet.listPlaying=function(){ return bothKinds(function(k){ return withTimeout(FireNet.col(GC(k)).where('st','==','play').get()).then(function(qs){ return qs.docs.map(norm); }); }); };
+FireNet.mine=function(pid,st){
+  return bothKinds(function(k){ var c=FireNet.col(GC(k));
+    return withTimeout(Promise.all([c.where('r','==',pid).where('st','==',st).get(), c.where('b','==',pid).where('st','==',st).get()]))
+      .then(function(a){ return a[0].docs.concat(a[1].docs).map(norm); }); });
+};
+FireNet.leaderboard=function(k){ return withTimeout(FireNet.col(PC(k||'xq')).orderBy('elo','desc').limit(400).get()).then(function(qs){ return qs.docs.map(norm); }); };
+FireNet.getGame=function(k,gid){ return withTimeout(FireNet.col(GC(k)).doc(gid).get()).then(norm).then(tagK(k)); };
+FireNet.getDk=function(pid){ return withTimeout(FireNet.col('dkPlayer').doc(pid).get()).then(norm); };
+/* 第一次玩連線暗棋時，幫選手開一份暗棋積分（從 1200 開始） */
+FireNet.ensureDk=async function(me){
+  var p=await FireNet.getDk(me.pid); if(p) return p;
+  var x=await FireNet.getPlayer(me.pid); if(!x) throw fail('gone');
+  var d={cls:x.cls,seat:x.seat,name:x.name,elo:1200,w:0,l:0,d:0,g:0,lg:'',at:FireNet.TS()};
+  await withTimeout(FireNet.col('dkPlayer').doc(me.pid).set(d));
+  return {elo:1200,w:0,l:0,d:0,g:0};
+};
 /* 老師 */
 FireNet.tAuth=function(cb){ FireNet.auth.onAuthStateChanged(cb); };
 FireNet.tLogin=function(em,pw){ return FireNet.auth.signInWithEmailAndPassword(em,pw); };
 FireNet.tLogout=function(){ return FireNet.auth.signOut(); };
 FireNet.tPlayers=function(){
-  return Promise.all([FireNet.col('xqPlayer').get(),FireNet.col('xqPin').get()]).then(function(a){
-    var pins={}; a[1].docs.forEach(function(d){ pins[d.id]=d.data().p; });
-    return a[0].docs.map(function(d){ var x=norm(d); x.pin=pins[d.id]||''; return x; });
+  return Promise.all([FireNet.col('xqPlayer').get(),FireNet.col('xqPin').get(),FireNet.col('dkPlayer').get().catch(function(){ return {docs:[]}; })]).then(function(a){
+    var pins={}, dk={}; a[1].docs.forEach(function(d){ pins[d.id]=d.data().p; }); a[2].docs.forEach(function(d){ dk[d.id]=d.data(); });
+    return a[0].docs.map(function(d){ var x=norm(d); x.pin=pins[d.id]||''; x.dk=dk[d.id]||null; return x; });
   });
 };
 FireNet.tSetPin=function(pid,p){ return FireNet.col('xqPin').doc(pid).set({p:p,at:FireNet.TS()}); };
-FireNet.tDelPlayer=function(pid){ var b=FireNet.db.batch(); b.delete(FireNet.col('xqPlayer').doc(pid)); b.delete(FireNet.col('xqPin').doc(pid)); return b.commit(); };
+FireNet.tDelPlayer=function(pid){ var b=FireNet.db.batch(); b.delete(FireNet.col('xqPlayer').doc(pid)); b.delete(FireNet.col('xqPin').doc(pid)); b.delete(FireNet.col('dkPlayer').doc(pid)); return b.commit(); };
 FireNet.tSeason=async function(){
-  var qs=await FireNet.col('xqPlayer').get(), docs=qs.docs;
-  for(var i=0;i<docs.length;i+=400){ var b=FireNet.db.batch();
-    docs.slice(i,i+400).forEach(function(d){ b.update(d.ref,{elo:1200,w:0,l:0,d:0,g:0,lg:'',at:FireNet.TS()}); }); await b.commit(); }
-  return docs.length;
+  var n=0;
+  for(var k of ['xqPlayer','dkPlayer']){
+    var docs=(await FireNet.col(k).get()).docs; if(k==='xqPlayer') n=docs.length;
+    for(var i=0;i<docs.length;i+=400){ var b=FireNet.db.batch();
+      docs.slice(i,i+400).forEach(function(d){ b.update(d.ref,{elo:1200,w:0,l:0,d:0,g:0,lg:'',at:FireNet.TS()}); }); await b.commit(); }
+  }
+  return n;
 };
 FireNet.tClean=async function(hours){
-  var qs=await FireNet.col('xqGame').where('st','in',['wait','play']).get(), cut=Date.now()-hours*3600000, n=0, b=FireNet.db.batch();
-  qs.docs.forEach(function(d){ var x=norm(d); if(x.at<cut){ b.delete(d.ref); n++; } });
+  var cut=Date.now()-hours*3600000, n=0, b=FireNet.db.batch();
+  for(var k of ['xq','dk']){
+    var qs=await FireNet.col(GC(k)).where('st','in',['wait','play']).get();
+    qs.docs.forEach(function(d){ var x=norm(d); if(x.at<cut){ b.delete(d.ref); n++; } });
+  }
   if(n) await b.commit(); return n;
 };
-FireNet.tGames=function(){ return FireNet.col('xqGame').where('st','==','end').get().then(function(qs){ return qs.docs.map(norm); }); };
+FireNet.tGames=function(){ return bothKinds(function(k){ return FireNet.col(GC(k)).where('st','==','end').get().then(function(qs){ return qs.docs.map(norm); }); }); };
 
 /* ---- 本機測試（?local）：同一台電腦開兩個分頁就能互下 ---- */
 var LocalNet=(function(){
   var KEY='xq_local_db_v1', subs=[], bc=null, N={};
-  function load(){ var d=lsGet(KEY,null); if(!d||!d.xqGame) d={xqPlayer:{},xqPin:{},xqGame:{}}; return d; }
+  function load(){ var d=lsGet(KEY,null); if(!d||!d.xqGame) d={xqPlayer:{},xqPin:{},xqGame:{}}; d.dkGame=d.dkGame||{}; d.dkPlayer=d.dkPlayer||{}; return d; }
   function save(d){ lsSet(KEY,d); fire(); if(bc) bc.postMessage(1); }
   function fire(){ subs.slice().forEach(function(f){ try{ f(); }catch(e){ console.error(e); } }); }
   function clone(x){ return x==null?null:JSON.parse(JSON.stringify(x)); }
   function later(fn){ return new Promise(function(res,rej){ setTimeout(function(){ try{ res(fn()); }catch(e){ rej(e); } },120); }); }
-  function withId(o,id){ if(!o) return null; o=clone(o); o.id=id; return o; }
+  function withId(o,id,k){ if(!o) return null; o=clone(o); o.id=id; if(k) o.kind=k; return o; }
   var inited=false;
   N.init=function(){ if(inited) return Promise.resolve(); inited=true;
     try{ bc=new BroadcastChannel('xq_local'); bc.onmessage=fire; }catch(e){ window.addEventListener('storage',function(ev){ if(ev.key===KEY) fire(); }); } return Promise.resolve(); };
@@ -1380,38 +1531,40 @@ var LocalNet=(function(){
   N.register=function(pid,info,pin){ return later(function(){ var d=load(); if(d.xqPlayer[pid]) throw fail('permission-denied');
     d.xqPin[pid]={p:pin}; d.xqPlayer[pid]={cls:info.cls,seat:info.seat,name:info.name,elo:1200,w:0,l:0,d:0,g:0,lg:'',at:Date.now()}; save(d); }); };
   N.login=function(pid,pin){ return later(function(){ var p=load().xqPin[pid]; return !!(p&&p.p===pin); }); };
-  N.create=function(me,color,tc){ return later(function(){ var d=load(), id='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), red=(color==='r')||(color==='x'&&Math.random()<.5), now=Date.now();
-    d.xqGame[id]={st:'wait',host:me.pid,r:red?me.pid:'',b:red?'':me.pid,rn:red?me.name:'',bn:red?'':me.name,re:red?me.elo:0,be:red?0:me.elo,
-      tc:tc,rt:tc*60000,bt:tc*60000,mv:[],dw:'',res:'',why:'',dr:0,db:0,at:now,t0:now}; save(d); return id; }); };
-  N.cancel=function(gid){ return later(function(){ var d=load(); if(d.xqGame[gid]&&d.xqGame[gid].st==='wait'){ delete d.xqGame[gid]; save(d); } }); };
-  N.join=function(gid,me){ return later(function(){ var d=load(), g=d.xqGame[gid]; if(!g) throw fail('gone'); if(g.st!=='wait') throw fail('taken'); if(g.host===me.pid) throw fail('self');
-    if(!g.r){ g.r=me.pid; g.rn=me.name; g.re=me.elo; } else { g.b=me.pid; g.bn=me.name; g.be=me.elo; } g.st='play'; g.at=Date.now(); save(d); }); };
-  N.commit=function(gid,expectLen,patch){ return later(function(){
-    var d=load(), g=d.xqGame[gid]; if(!g) throw fail('gone'); if(g.st!=='play') throw fail('ended'); if(g.mv.length!==expectLen) throw fail('stale');
+  N.create=function(k,me,color,tc){ return later(function(){ var d=load(), id='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), now=Date.now();
+    d[GC(k)][id]=newRoom(k,me,color,tc,id,now); save(d); return id; }); };
+  N.cancel=function(k,gid){ return later(function(){ var d=load(), c=d[GC(k)]; if(c[gid]&&c[gid].st==='wait'){ delete c[gid]; save(d); } }); };
+  N.join=function(k,gid,me){ return later(function(){ var d=load(), g=d[GC(k)][gid], el=eloOf(me,k); if(!g) throw fail('gone'); if(g.st!=='wait') throw fail('taken'); if(g.host===me.pid) throw fail('self');
+    if(!g.r){ g.r=me.pid; g.rn=me.name; g.re=el; } else { g.b=me.pid; g.bn=me.name; g.be=el; } g.st='play'; g.at=Date.now(); save(d); }); };
+  N.commit=function(k,gid,expectLen,patch){ return later(function(){
+    var d=load(), g=d[GC(k)][gid], P=d[PC(k)]; if(!g) throw fail('gone'); if(g.st!=='play') throw fail('ended'); if(g.mv.length!==expectLen) throw fail('stale');
     Object.assign(g,patch,{at:Date.now()});
     if(patch.res){ g.st='end'; g.dr=0; g.db=0;
-      if(patch.res!=='x'){ var pr=d.xqPlayer[g.r], pb=d.xqPlayer[g.b], sc=patch.res==='r'?1:patch.res==='b'?0:0.5;
+      if(patch.res!=='x'){ var pr=P[g.r], pb=P[g.b], sc=patch.res==='r'?1:patch.res==='b'?0:0.5;
         var er=pr?pr.elo:g.re, eb=pb?pb.elo:g.be; g.dr=eloDelta(er,eb,sc); g.db=eloDelta(eb,er,1-sc);
         if(pr) Object.assign(pr,playerPatch(pr,g.dr,sc,gid,Date.now())); if(pb) Object.assign(pb,playerPatch(pb,g.db,1-sc,gid,Date.now())); } }
     save(d); }); };
-  N.watchGame=function(gid,cb){ var last=''; var f=function(){ var g=load().xqGame[gid], s=JSON.stringify(g||null); if(s===last) return; last=s; cb(withId(g,gid)); };
+  N.watchGame=function(k,gid,cb){ var last=''; var f=function(){ var g=load()[GC(k)][gid], s=JSON.stringify(g||null); if(s===last) return; last=s; cb(withId(g,gid,k)); };
     subs.push(f); setTimeout(f,60); return function(){ subs=subs.filter(function(x){ return x!==f; }); }; };
-  N.watchRooms=function(cb){ var f=function(){ var d=load(); cb(Object.keys(d.xqGame).filter(function(k){ return d.xqGame[k].st==='wait'; }).map(function(k){ return withId(d.xqGame[k],k); })); };
+  function games(fn){ var d=load(), out=[]; ['xq','dk'].forEach(function(k){ var c=d[GC(k)]; Object.keys(c).forEach(function(id){ var g=withId(c[id],id,k); if(fn(g)) out.push(g); }); }); return out; }
+  N.watchRooms=function(cb){ var f=function(){ cb(games(function(g){ return g.st==='wait'; })); };
     subs.push(f); setTimeout(f,60); return function(){ subs=subs.filter(function(x){ return x!==f; }); }; };
-  function games(fn){ var d=load(); return Object.keys(d.xqGame).map(function(k){ return withId(d.xqGame[k],k); }).filter(fn); }
   N.listPlaying=function(){ return later(function(){ return games(function(g){ return g.st==='play'; }); }); };
   N.mine=function(pid,st){ return later(function(){ return games(function(g){ return g.st===st&&(g.r===pid||g.b===pid); }); }); };
-  N.leaderboard=function(){ return later(function(){ var d=load(); return Object.keys(d.xqPlayer).map(function(k){ return withId(d.xqPlayer[k],k); }).sort(function(a,b){ return b.elo-a.elo; }); }); };
-  N.getGame=function(gid){ return later(function(){ return withId(load().xqGame[gid],gid); }); };
+  N.leaderboard=function(k){ return later(function(){ var P=load()[PC(k||'xq')]; return Object.keys(P).map(function(id){ return withId(P[id],id); }).sort(function(a,b){ return b.elo-a.elo; }); }); };
+  N.getGame=function(k,gid){ return later(function(){ return withId(load()[GC(k)][gid],gid,k); }); };
+  N.getDk=function(pid){ return later(function(){ return withId(load().dkPlayer[pid],pid); }); };
+  N.ensureDk=function(me){ return later(function(){ var d=load(); if(!d.dkPlayer[me.pid]){ var x=d.xqPlayer[me.pid]; if(!x) throw fail('gone');
+    d.dkPlayer[me.pid]={cls:x.cls,seat:x.seat,name:x.name,elo:1200,w:0,l:0,d:0,g:0,lg:'',at:Date.now()}; save(d); } return clone(d.dkPlayer[me.pid]); }); };
   var tUser=null, tCbs=[];
   N.tAuth=function(cb){ tCbs.push(cb); setTimeout(function(){ cb(tUser); },30); };
   N.tLogin=function(em){ return later(function(){ tUser={email:em||'teacher@local',uid:'local'}; tCbs.forEach(function(f){ f(tUser); }); }); };
   N.tLogout=function(){ return later(function(){ tUser=null; tCbs.forEach(function(f){ f(null); }); }); };
-  N.tPlayers=function(){ return later(function(){ var d=load(); return Object.keys(d.xqPlayer).map(function(k){ var x=withId(d.xqPlayer[k],k); x.pin=(d.xqPin[k]||{}).p||''; return x; }); }); };
+  N.tPlayers=function(){ return later(function(){ var d=load(); return Object.keys(d.xqPlayer).map(function(k){ var x=withId(d.xqPlayer[k],k); x.pin=(d.xqPin[k]||{}).p||''; x.dk=d.dkPlayer[k]||null; return x; }); }); };
   N.tSetPin=function(pid,p){ return later(function(){ var d=load(); d.xqPin[pid]={p:p}; save(d); }); };
-  N.tDelPlayer=function(pid){ return later(function(){ var d=load(); delete d.xqPlayer[pid]; delete d.xqPin[pid]; save(d); }); };
-  N.tSeason=function(){ return later(function(){ var d=load(), n=0; Object.keys(d.xqPlayer).forEach(function(k){ Object.assign(d.xqPlayer[k],{elo:1200,w:0,l:0,d:0,g:0,lg:''}); n++; }); save(d); return n; }); };
-  N.tClean=function(hours){ return later(function(){ var d=load(), cut=Date.now()-hours*3600000, n=0; Object.keys(d.xqGame).forEach(function(k){ var g=d.xqGame[k]; if(g.st!=='end'&&g.at<cut){ delete d.xqGame[k]; n++; } }); save(d); return n; }); };
+  N.tDelPlayer=function(pid){ return later(function(){ var d=load(); delete d.xqPlayer[pid]; delete d.xqPin[pid]; delete d.dkPlayer[pid]; save(d); }); };
+  N.tSeason=function(){ return later(function(){ var d=load(), n=0; ['xqPlayer','dkPlayer'].forEach(function(c){ Object.keys(d[c]).forEach(function(k){ Object.assign(d[c][k],{elo:1200,w:0,l:0,d:0,g:0,lg:''}); if(c==='xqPlayer') n++; }); }); save(d); return n; }); };
+  N.tClean=function(hours){ return later(function(){ var d=load(), cut=Date.now()-hours*3600000, n=0; ['xqGame','dkGame'].forEach(function(c){ Object.keys(d[c]).forEach(function(k){ var g=d[c][k]; if(g.st!=='end'&&g.at<cut){ delete d[c][k]; n++; } }); }); save(d); return n; }); };
   N.tGames=function(){ return later(function(){ return games(function(g){ return g.st==='end'; }); }); };
   return N;
 })();
@@ -1491,16 +1644,25 @@ $('logoutBtn').onclick=function(){ setMe(null); goHome(); toast('已經登出');
    連線：大廳
    ===================================================================== */
 var LB={unsub:null};
-var getColor=seg('segColor'), getTc=seg('segTc');
-(function(){ var p=lsGet('xq_room',null); if(p){ setSeg('segColor',p.c); setSeg('segTc',p.t); } })();
+var getColor=seg('segColor'), getTc=seg('segTc'), getKind=seg('segKind',function(v){ kindLabels(v); });
+function kindLabels(k){
+  var dk=k==='dk', b=$('segColor').querySelectorAll('button');
+  $('colorLab').textContent=dk?'誰先翻':'我要下';
+  b[0].innerHTML=dk?'我先翻<small>翻到什麼顏色就是那一方</small>':'紅方<small>先走</small>';
+  b[1].innerHTML=dk?'對方先翻':'黑方<small>後走</small>';
+}
+(function(){ var p=lsGet('xq_room',null); if(p){ setSeg('segColor',p.c); setSeg('segTc',p.t); if(p.k) setSeg('segKind',p.k); } kindLabels(getKind()); })();
+/* 第一次玩連線暗棋：幫他開暗棋積分 */
+async function needDk(){ var p=await Net.ensureDk(ME); ME.dkElo=p.elo; setMe(ME); renderMe(); }
 async function refreshMe(){
   if(!ME) return;
-  try{ var p=await Net.getPlayer(ME.pid); if(p){ ME.elo=p.elo; ME.w=p.w; ME.l=p.l; ME.d=p.d; ME.g=p.g; setMe(ME); renderMe(); } else { setMe(null); toast('找不到你的選手資料，請重新登入'); goHome(); } }catch(e){}
+  try{ var p=await Net.getPlayer(ME.pid); if(p){ ME.elo=p.elo; ME.w=p.w; ME.l=p.l; ME.d=p.d; ME.g=p.g; setMe(ME); renderMe(); } else { setMe(null); toast('找不到你的選手資料，請重新登入'); goHome(); return; } }catch(e){}
+  try{ var q=await Net.getDk(ME.pid); if(q){ ME.dkElo=q.elo; setMe(ME); renderMe(); } }catch(e){}
 }
 function renderMe(){
   if(!ME) return;
   $('meName').textContent=ME.name; $('meSub').textContent=ME.cls+' 班 '+ME.seat+' 號'+(ME.g!=null?'・'+ME.g+' 盤：'+ME.w+' 勝 '+ME.l+' 負 '+ME.d+' 和':'');
-  $('meElo').innerHTML=ME.elo+' <small>積分</small>';
+  $('meElo').innerHTML=ME.elo+' <small>象棋</small>'+(ME.dkElo!=null?'<br><span class="dke">'+ME.dkElo+'</span> <small>暗棋</small>':'');
 }
 async function goLobby(){
   if(!ME){ goOnline(); return; }
@@ -1520,17 +1682,19 @@ function renderRooms(list,err){
   list=list.filter(function(g){ return g.t0>cut; }).sort(function(a,b){ return b.t0-a.t0; });
   if(!list.length){ el.innerHTML='<li class="empty">現在沒有人在等。你可以自己開一個房間！</li>'; return; }
   el.innerHTML=list.map(function(g){
-    var hostRed=!!g.r, nm=hostRed?g.rn:g.bn, el2=hostRed?g.re:g.be, mine=(g.host===ME.pid);
-    return '<li><span class="disc '+(hostRed?'r':'b')+'">'+(hostRed?'帥':'將')+'</span><span class="t"><b>'+esc(nm)+'</b> <span class="pill">'+esc(g.host)+'</span><small>積分 '+el2+'・每人 '+g.tc+' 分鐘・你會是'+(hostRed?'黑方（後走）':'紅方（先走）')+'</small></span>'+
-      (mine?'<button class="btn sm" type="button" data-mine="'+g.id+'">我的房間</button>':'<button class="btn sm pri" type="button" data-join="'+g.id+'">挑戰</button>')+'</li>';
+    var hostRed=!!g.r, nm=hostRed?g.rn:g.bn, el2=hostRed?g.re:g.be, mine=(g.host===ME.pid), dk=g.kind==='dk';
+    var disc=dk?'<span class="disc n">暗</span>':'<span class="disc '+(hostRed?'r':'b')+'">'+(hostRed?'帥':'將')+'</span>';
+    var you=dk?(hostRed?'你後翻':'你先翻'):(hostRed?'你會是黑方（後走）':'你會是紅方（先走）');
+    return '<li>'+disc+'<span class="t"><b>'+esc(nm)+'</b> <span class="pill">'+(dk?'暗棋':'象棋')+'</span> <span class="pill">'+esc(g.host)+'</span><small>'+(dk?'暗棋':'象棋')+'積分 '+el2+'・每人 '+g.tc+' 分鐘・'+you+'</small></span>'+
+      (mine?'<button class="btn sm" type="button" data-mine="'+g.id+'" data-kind="'+g.kind+'">我的房間</button>':'<button class="btn sm pri" type="button" data-join="'+g.id+'" data-kind="'+g.kind+'">挑戰</button>')+'</li>';
   }).join('');
 }
 $('rooms').addEventListener('click',async function(e){
   var j=e.target.closest('[data-join]'), mi=e.target.closest('[data-mine]');
-  if(mi){ olOpen(mi.dataset.mine); return; }
+  if(mi){ olOpen(mi.dataset.kind,mi.dataset.mine); return; }
   if(!j) return;
   j.disabled=true; j.textContent='加入中…';
-  try{ await Net.join(j.dataset.join,ME); olOpen(j.dataset.join); }
+  try{ var k=j.dataset.kind; if(k==='dk') await needDk(); await Net.join(k,j.dataset.join,ME); olOpen(k,j.dataset.join); }
   catch(err){ toast(netErr(err)); j.disabled=false; j.textContent='挑戰'; }
 });
 async function loadPlaying(){
@@ -1539,42 +1703,42 @@ async function loadPlaying(){
     var cut=Date.now()-2*3600000, list=(await Net.listPlaying()).filter(function(g){ return g.at>cut; }).sort(function(a,b){ return b.at-a.at; });
     if(!list.length){ el.innerHTML='<li class="empty">現在沒有人在比賽。</li>'; return; }
     el.innerHTML=list.map(function(g){
-      var me=(g.r===ME.pid||g.b===ME.pid);
-      return '<li><span class="disc r">帥</span><span class="t"><b>'+esc(g.rn)+'</b> 對 <b>'+esc(g.bn)+'</b><small>'+esc(g.r)+' 對 '+esc(g.b)+'・已走 '+g.mv.length+' 步</small></span><button class="btn sm'+(me?' dark':'')+'" type="button" data-watch="'+g.id+'">'+(me?'回到對局':'觀戰')+'</button></li>';
+      var me=(g.r===ME.pid||g.b===ME.pid), dk=g.kind==='dk';
+      return '<li>'+(dk?'<span class="disc n">暗</span>':'<span class="disc r">帥</span>')+'<span class="t"><b>'+esc(g.rn)+'</b> 對 <b>'+esc(g.bn)+'</b> <span class="pill">'+(dk?'暗棋':'象棋')+'</span><small>'+esc(g.r)+' 對 '+esc(g.b)+'・已下 '+g.mv.length+' 步</small></span><button class="btn sm'+(me?' dark':'')+'" type="button" data-watch="'+g.id+'" data-kind="'+g.kind+'">'+(me?'回到對局':'觀戰')+'</button></li>';
     }).join('');
   }catch(e){ el.innerHTML='<li class="empty">'+esc(netErr(e))+'</li>'; }
 }
 $('playRefresh').onclick=loadPlaying;
-$('playing').addEventListener('click',function(e){ var b=e.target.closest('[data-watch]'); if(b) olOpen(b.dataset.watch); });
+$('playing').addEventListener('click',function(e){ var b=e.target.closest('[data-watch]'); if(b) olOpen(b.dataset.kind,b.dataset.watch); });
 async function checkActive(){
   try{
     var list=(await Net.mine(ME.pid,'play')).sort(function(a,b){ return b.at-a.at; });
     if(!list.length){ $('activeBanner').hidden=true; return; }
-    var g=list[0]; $('activeTxt').textContent='你和 '+(g.r===ME.pid?g.bn:g.rn)+' 的棋還沒下完（時間還在走）'; $('activeBanner').hidden=false;
-    $('activeBtn').onclick=function(){ olOpen(g.id); };
+    var g=list[0]; $('activeTxt').textContent='你和 '+(g.r===ME.pid?g.bn:g.rn)+' 的'+(g.kind==='dk'?'暗棋':'象棋')+'還沒下完（時間還在走）'; $('activeBanner').hidden=false;
+    $('activeBtn').onclick=function(){ olOpen(g.kind,g.id); };
   }catch(e){}
 }
 $('createBtn').onclick=async function(){
-  var c=getColor(), t=+getTc(), btn=this; lsSet('xq_room',{c:c,t:t});
+  var c=getColor(), t=+getTc(), k=getKind(), btn=this; lsSet('xq_room',{c:c,t:t,k:k});
   btn.disabled=true;
-  try{ var gid=await Net.create(ME,c,t); olOpen(gid); }catch(e){ toast(netErr(e)); }
+  try{ if(k==='dk') await needDk(); var gid=await Net.create(k,ME,c,t); olOpen(k,gid); }catch(e){ toast(netErr(e)); }
   btn.disabled=false;
 };
 
 /* =====================================================================
    連線：一盤棋
    ===================================================================== */
-var OL={gid:null, d:null, side:0, unsub:null, recvAt:0, len:-1, sending:false, endShown:false, claimAt:0, timer:null, gotPlay:false};
-function olOpen(gid){
+var OL={kind:'xq', gid:null, d:null, side:0, unsub:null, recvAt:0, len:-1, sending:false, endShown:false, claimAt:0, timer:null, gotPlay:false};
+function olOpen(kind,gid){
   olClose(); lobbyLeave();
-  OL.gid=gid; OL.d=null; OL.len=-1; OL.endShown=false; OL.gotPlay=false; OL.sending=false; OL.claimAt=0;
-  ssSet('xq_gid',gid);
-  OL.unsub=Net.watchGame(gid,olData);
+  OL.kind=kind||'xq'; OL.gid=gid; OL.d=null; OL.len=-1; OL.endShown=false; OL.gotPlay=false; OL.sending=false; OL.claimAt=0;
+  ssSet('xq_gid',{k:OL.kind,g:gid});
+  OL.unsub=Net.watchGame(OL.kind,gid,olData);
   OL.timer=setInterval(olTick,250);
 }
 function olClose(){
   if(OL.unsub) OL.unsub(); OL.unsub=null; clearInterval(OL.timer); OL.timer=null; OL.gid=null; OL.d=null; OL.sending=false;
-  ssDel('xq_gid'); $('offer').hidden=true;
+  ssDel('xq_gid'); $('offer').hidden=true; $('dkOffer').hidden=true;
 }
 function olData(d,err){
   if(!OL.gid) return;
@@ -1586,7 +1750,7 @@ function olData(d,err){
   OL.d=d;
   OL.side=(ME&&d.r===ME.pid)?1:(ME&&d.b===ME.pid)?-1:0;
   if(d.st==='wait'){
-    if(OL.side){ $('waitTxt').textContent='你是'+(OL.side>0?'紅方（先走）':'黑方（後走）')+'・每人 '+d.tc+' 分鐘'; show('vWait'); }
+    if(OL.side){ $('waitTxt').textContent=(OL.kind==='dk'?'暗棋・你'+(OL.side>0?'先翻':'後翻'):'象棋・你是'+(OL.side>0?'紅方（先走）':'黑方（後走）'))+'・每人 '+d.tc+' 分鐘'; show('vWait'); }
     else { toast('這盤還沒開始'); olClose(); goLobby(); }
     return;
   }
@@ -1594,6 +1758,7 @@ function olData(d,err){
     var est=0; if(!OL.gotPlay && d.st==='play') est=Math.max(0,Math.min(Date.now()-d.at,d.tc*60000));
     OL.recvAt=performance.now()-est; OL.len=d.mv.length;
   }
+  if(OL.kind==='dk'){ dkOnData(d); return; }
   if(!OL.gotPlay){ OL.gotPlay=true; olEnter(d); }
   M.names={r:d.r,b:d.b,rn:d.rn,bn:d.bn,re:d.re,be:d.be};
   var anim=olSync(d);
@@ -1631,11 +1796,11 @@ function olRemain(side){
   return toMove===side?base-(performance.now()-OL.recvAt):base;
 }
 function updateClocks(){
-  if(M.mode!=='online'&&M.mode!=='watch') return;
+  if(!OL.d) return;
   document.querySelectorAll('.clock[data-side]').forEach(function(e){ var r=olRemain(+e.dataset.side); e.textContent=fmtClock(r); e.classList.toggle('low',r<30000); });
 }
 function olTick(){
-  var d=OL.d; if(!d||CUR!=='vPlay') return; updateClocks();
+  var d=OL.d; if(!d||(CUR!=='vPlay'&&CUR!=='vDark')) return; updateClocks();
   if(d.st!=='play'||!OL.side||OL.sending) return;
   var toMove=(d.mv.length%2===0)?1:-1, rem=olRemain(toMove);
   if(rem>0) return;
@@ -1645,7 +1810,7 @@ function olTick(){
   var moved2=toMove>0?d.mv.length>=1:d.mv.length>=2;
   var patch=moved2?{res:toMove>0?'b':'r',why:'time'}:{res:'x',why:'abort'};
   patch.dw=''; if(toMove>0) patch.rt=0; else patch.bt=0;
-  Net.commit(OL.gid,d.mv.length,patch).catch(function(){});
+  Net.commit(OL.kind,OL.gid,d.mv.length,patch).catch(function(){});
 }
 function olMove(m){
   var d=OL.d; if(!d||d.st!=='play') return;
@@ -1657,7 +1822,7 @@ function olMove(m){
   if(OL.side>0) patch.rt=Math.max(1,Math.round(mine)); else patch.bt=Math.max(1,Math.round(mine));
   if(res){ patch.res=res.w>0?'r':res.w<0?'b':'d'; patch.why=res.why; }
   OL.sending=true; render({anim:{f:m>>8,t:m&255}});
-  Net.commit(OL.gid,len,patch).then(function(){ OL.sending=false; render(); },function(e){
+  Net.commit('xq',OL.gid,len,patch).then(function(){ OL.sending=false; render(); },function(e){
     OL.sending=false; toast('這步沒有送出：'+netErr(e),3500);
     if(OL.d){ M.game=new Game(); olSync(OL.d); BD.sig=null; render(); }
   });
@@ -1665,16 +1830,17 @@ function olMove(m){
 async function olResign(){
   var d=OL.d; if(!d||d.st!=='play') return;
   if(!(await confirmBox('確定認輸？','認輸就算輸了，會扣積分。','認輸'))) return;
-  try{ await Net.commit(OL.gid,OL.d.mv.length,{res:OL.side>0?'b':'r',why:'resign',dw:''}); }catch(e){ toast(netErr(e)); }
+  try{ await Net.commit(OL.kind,OL.gid,OL.d.mv.length,{res:OL.side>0?'b':'r',why:'resign',dw:''}); }catch(e){ toast(netErr(e)); }
 }
 async function olOfferDraw(){
   var d=OL.d; if(!d||d.st!=='play') return;
   if(!(await confirmBox('提議和棋？','對方同意的話，這盤就算和棋。','提議'))) return;
-  try{ await Net.commit(OL.gid,OL.d.mv.length,{dw:OL.side>0?'r':'b'}); toast('已經問對方了'); }catch(e){ toast(netErr(e)); }
+  try{ await Net.commit(OL.kind,OL.gid,OL.d.mv.length,{dw:OL.side>0?'r':'b'}); toast('已經問對方了'); if(OL.kind==='dk') DK.render(); }catch(e){ toast(netErr(e)); }
 }
-$('offYes').onclick=async function(){ $('offer').hidden=true; try{ await Net.commit(OL.gid,OL.d.mv.length,{res:'d',why:'agree',dw:''}); }catch(e){ toast(netErr(e)); } };
-$('offNo').onclick=async function(){ $('offer').hidden=true; try{ await Net.commit(OL.gid,OL.d.mv.length,{dw:''}); }catch(e){ toast(netErr(e)); } };
+$('offYes').onclick=async function(){ $('offer').hidden=true; try{ await Net.commit(OL.kind,OL.gid,OL.d.mv.length,{res:'d',why:'agree',dw:''}); }catch(e){ toast(netErr(e)); } };
+$('offNo').onclick=async function(){ $('offer').hidden=true; try{ await Net.commit(OL.kind,OL.gid,OL.d.mv.length,{dw:''}); }catch(e){ toast(netErr(e)); } };
 function olEnd(d){
+  if(OL.kind==='dk') return dkEnd(d);
   var title, body, s=OL.side, my=s>0?d.dr:d.db, w=d.res==='r'?1:d.res==='b'?-1:0;
   var why=whyText({w:w, why:d.res==='x'?'abort':d.why});
   if(d.res==='x'){ title='本局不計分'; body=why+'，積分不變。'; }
@@ -1687,19 +1853,36 @@ function olEnd(d){
   }
   setTimeout(function(){ dialog(title,body,[{t:'看棋譜',v:'look'},{t:ME?'回大廳':'回首頁',v:'lobby',cls:'pri'}]).then(function(v){ if(v==='lobby') (ME?goLobby:goHome)(); }); },700);
 }
+function dkEnd(d){
+  var title, body, s=OL.side, me=s>0?0:s<0?1:-1, my=s>0?d.dr:d.db, w=d.res==='r'?0:d.res==='b'?1:-1;
+  var why=dkWhyText({w:w, why:d.res==='x'?'abort':d.why});
+  if(d.res==='x'){ title='本局不計分'; body=why+'，積分不變。'; }
+  else if(me<0){ title=w<0?'和棋':DK.name(w)+' 勝'; body='<span class="big">'+esc(why)+'</span>'+esc(d.rn)+' '+(d.dr>=0?'+':'')+d.dr+'　'+esc(d.bn)+' '+(d.db>=0?'+':'')+d.db; }
+  else {
+    title=w<0?'和棋':(w===me?'你贏了！':'這盤輸了');
+    var before=ME&&ME.dkElo!=null?ME.dkElo:(s>0?d.re:d.be);
+    body='<span class="big">'+esc(why)+'</span>暗棋積分 '+(my>=0?'+':'')+my+'　（'+before+' → '+(before+my)+'）';
+    SND.play(w===me?'win':w<0?'check':'lose');
+    if(ME){ ME.dkElo=before+my; setMe(ME); }
+  }
+  setTimeout(function(){ dialog(title,body,[{t:'看棋盤',v:'look'},{t:ME?'回大廳':'回首頁',v:'lobby',cls:'pri'}]).then(function(v){ if(v==='lobby') (ME?goLobby:goHome)(); }); },900);
+}
 async function cancelRoom(){
-  var gid=OL.gid; olClose(); if(gid){ try{ await Net.cancel(gid); }catch(e){} }
+  var gid=OL.gid, k=OL.kind; olClose(); if(gid){ try{ await Net.cancel(k,gid); }catch(e){} }
 }
 $('waitCancel').onclick=async function(){ await cancelRoom(); goLobby(); };
-window.addEventListener('pagehide',function(){ if(CUR==='vWait'&&OL.gid){ try{ Net.cancel(OL.gid); }catch(e){} } });
+window.addEventListener('pagehide',function(){ if(CUR==='vWait'&&OL.gid){ try{ Net.cancel(OL.kind,OL.gid); }catch(e){} } });
 
 /* =====================================================================
    排行榜、戰績
    ===================================================================== */
-var RK={list:[], tab:'all'};
-async function goRank(){
-  show('vRank'); $('rankTbl').innerHTML='<tr><td class="empty">讀取中…</td></tr>'; $('rankTabs').innerHTML='';
-  try{ await Net.init(); RK.list=(await Net.leaderboard()).filter(function(p){ return p.g>0; }); }
+var RK={list:[], tab:'all', kind:'xq'};
+seg('rankKind',function(v){ RK.kind=v; goRank(true); });
+async function goRank(keep){
+  if(!keep) show('vRank');
+  setSeg('rankKind',RK.kind);
+  $('rankTbl').innerHTML='<tr><td class="empty">讀取中…</td></tr>'; $('rankTabs').innerHTML='';
+  try{ await Net.init(); RK.list=(await Net.leaderboard(RK.kind)).filter(function(p){ return p.g>0; }); }
   catch(e){ $('rankTbl').innerHTML='<tr><td class="empty">'+esc(netErr(e))+'</td></tr>'; return; }
   var cls={}; RK.list.forEach(function(p){ cls[p.cls]=1; });
   var tabs=['all'].concat(Object.keys(cls).sort());
@@ -1710,7 +1893,7 @@ async function goRank(){
 $('rankTabs').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; RK.tab=b.dataset.v; setSeg('rankTabs',RK.tab); drawRank(); });
 function drawRank(){
   var list=RK.list.filter(function(p){ return RK.tab==='all'||p.cls===RK.tab; });
-  if(!list.length){ $('rankTbl').innerHTML='<tr><td class="empty">還沒有人下過連線對戰。快去下第一盤！</td></tr>'; return; }
+  if(!list.length){ $('rankTbl').innerHTML='<tr><td class="empty">還沒有人下過連線'+(RK.kind==='dk'?'暗棋':'象棋')+'。快去下第一盤！</td></tr>'; return; }
   var h=['<tr><th>名次</th><th>選手</th><th class="num">積分</th><th class="num">勝</th><th class="num">負</th><th class="num">和</th><th class="num">勝率</th></tr>'], rank=0, prev=null;
   list.forEach(function(p,i){ if(p.elo!==prev){ rank=i+1; prev=p.elo; }
     var me=ME&&p.id===ME.pid, md=rank<=3?'<span class="medal m'+rank+'">'+rank+'</span>':'<span class="medal">'+rank+'</span>';
@@ -1727,10 +1910,12 @@ async function goHist(){
     var w=0,l=0,dd=0;
     if(!list.length){ el.innerHTML='<li class="empty">還沒有下完的連線對局。</li>'; return; }
     el.innerHTML=list.map(function(g){
-      var s=g.r===ME.pid?1:-1, opp=s>0?g.bn:g.rn, oid=s>0?g.b:g.r, oe=s>0?g.be:g.re, my=s>0?g.dr:g.db;
+      var s=g.r===ME.pid?1:-1, opp=s>0?g.bn:g.rn, oid=s>0?g.b:g.r, oe=s>0?g.be:g.re, my=s>0?g.dr:g.db, dk=g.kind==='dk';
       var r=g.res==='x'?['d','不計']:g.res==='d'?['d','和']:((g.res==='r')===(s>0))?['w','勝']:['l','負'];
       if(g.res!=='x'){ if(r[0]==='w') w++; else if(r[0]==='l') l++; else dd++; }
-      return '<li><span class="disc '+(s>0?'r':'b')+'">'+(s>0?'帥':'將')+'</span><span class="t"><b>對 '+esc(opp)+'</b> <span class="pill">'+esc(oid)+'・'+oe+'</span><small>'+fmtDate(g.t0)+'・'+g.mv.length+' 步・'+esc(whyText({w:g.res==='r'?1:g.res==='b'?-1:0, why:g.res==='x'?'abort':g.why}))+'</small></span>'+
+      var iWon=(g.res==='r')===(s>0);
+      var why=dk?(g.res==='x'?WHY.abort:{time:iWon?'對方超時':'你超時',resign:iWon?'對方認輸':'你認輸',agree:'雙方同意和棋'}[g.why]||DARK.WHY[g.why]||g.why):whyText({w:g.res==='r'?1:g.res==='b'?-1:0, why:g.res==='x'?'abort':g.why});
+      return '<li>'+(dk?'<span class="disc n">暗</span>':'<span class="disc '+(s>0?'r':'b')+'">'+(s>0?'帥':'將')+'</span>')+'<span class="t"><b>對 '+esc(opp)+'</b> <span class="pill">'+(dk?'暗棋':'象棋')+'</span> <span class="pill">'+esc(oid)+'・'+oe+'</span><small>'+fmtDate(g.t0)+'・'+g.mv.length+' 步・'+esc(why)+'</small></span>'+
         '<span class="res '+r[0]+'">'+r[1]+(g.res!=='x'?' '+(my>=0?'+':'')+my:'')+'</span><button class="btn sm" type="button" data-rv="'+g.id+'">棋譜</button></li>';
     }).join('');
     $('histSum').textContent='一共 '+(w+l+dd)+' 盤：'+w+' 勝 '+l+' 負 '+dd+' 和';
@@ -1741,6 +1926,7 @@ var RV={cache:{}};
 $('histList').addEventListener('click',function(e){ var b=e.target.closest('[data-rv]'); if(!b) return; openReview(RV.cache[b.dataset.rv],goHist); });
 function openReview(g,back){
   if(!g) return;
+  if(g.kind==='dk') return dkReview(g,back);
   olClose(); AI.cancel();
   M.mode='review'; M.game=new Game(); M.over=null; M.sel=-1; M.targets=[]; M.busy=false; M.hint=null; M.token++;
   M.names={r:g.r,b:g.b,rn:g.rn,bn:g.bn,re:g.re,be:g.be};
@@ -1774,19 +1960,20 @@ async function tLoad(){
   $('tTbl').innerHTML='<tr><td class="empty">讀取中…</td></tr>';
   try{
     T.players=(await Net.tPlayers()).sort(function(a,b){ return a.cls===b.cls?a.seat-b.seat:(a.cls<b.cls?-1:1); });
-    var h=['<tr><th>班級座號</th><th>姓名</th><th class="num">積分</th><th class="num">勝/負/和</th><th>密碼</th><th></th></tr>'];
+    var h=['<tr><th>班級座號</th><th>姓名</th><th class="num">象棋積分</th><th class="num">勝/負/和</th><th class="num">暗棋積分</th><th>密碼</th><th></th></tr>'];
     T.players.forEach(function(p){
-      h.push('<tr><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td class="num">'+p.elo+'</td><td class="num">'+p.w+'/'+p.l+'/'+p.d+'</td><td><code>'+esc(p.pin)+'</code></td>'+
+      h.push('<tr><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td class="num">'+p.elo+'</td><td class="num">'+p.w+'/'+p.l+'/'+p.d+'</td><td class="num">'+(p.dk?p.dk.elo+'（'+p.dk.g+' 盤）':'—')+'</td><td><code>'+esc(p.pin)+'</code></td>'+
         '<td style="white-space:nowrap"><button class="btn sm" type="button" data-pin="'+esc(p.id)+'">改密碼</button> <button class="btn sm ghost" type="button" data-del="'+esc(p.id)+'">刪除</button></td></tr>');
     });
-    if(!T.players.length) h.push('<tr><td colspan="6" class="empty">還沒有人註冊。</td></tr>');
+    if(!T.players.length) h.push('<tr><td colspan="7" class="empty">還沒有人註冊。</td></tr>');
     $('tTbl').innerHTML=h.join('');
   }catch(e){ $('tTbl').innerHTML='<tr><td class="empty">'+(/permission/.test((e&&e.code)||'')?'讀不到資料：現在登入的可能不是老師帳號，請登出再用老師帳號登入。':esc(netErr(e)))+'</td></tr>'; }
   try{
     var gs=(await Net.tGames()).sort(function(a,b){ return b.t0-a.t0; }).slice(0,40);
     $('tGames').innerHTML=gs.length?gs.map(function(g){
-      var r=g.res==='r'?'紅勝':g.res==='b'?'黑勝':g.res==='d'?'和':'不計';
-      return '<li><span class="t"><b>'+esc(g.rn)+'</b>（'+esc(g.r)+'）對 <b>'+esc(g.bn)+'</b>（'+esc(g.b)+'）<small>'+fmtDate(g.t0)+'・'+g.mv.length+' 步・'+r+'・'+esc(WHY[g.res==='x'?'abort':g.why]||g.why)+'</small></span><button class="btn sm" type="button" data-tg="'+g.id+'">棋譜</button></li>';
+      var dk=g.kind==='dk', r=g.res==='d'?'和':g.res==='x'?'不計':dk?((g.res==='r'?g.rn:g.bn)+' 勝'):(g.res==='r'?'紅勝':'黑勝');
+      var why=g.res==='x'?WHY.abort:dk?({time:'超時',resign:'認輸',agree:'雙方同意和棋'}[g.why]||DARK.WHY[g.why]||g.why):(WHY[g.why]||g.why);
+      return '<li><span class="t"><span class="pill">'+(dk?'暗棋':'象棋')+'</span> <b>'+esc(g.rn)+'</b>（'+esc(g.r)+'）對 <b>'+esc(g.bn)+'</b>（'+esc(g.b)+'）<small>'+fmtDate(g.t0)+'・'+g.mv.length+' 步・'+esc(r)+'・'+esc(why)+'</small></span><button class="btn sm" type="button" data-tg="'+g.id+'">棋譜</button></li>';
     }).join(''):'<li class="empty">還沒有下完的對局。</li>';
     RV.cache={}; gs.forEach(function(g){ RV.cache[g.id]=g; });
   }catch(e){ $('tGames').innerHTML='<li class="empty">'+esc(netErr(e))+'</li>'; }
@@ -1812,10 +1999,11 @@ BD.init();
 if(TEACHER){ teacherInit(); }
 else {
   var resumeGid=ssGet('xq_gid',null);
+  if(typeof resumeGid==='string') resumeGid={k:'xq',g:resumeGid};
   goHome();
   if(resumeGid && ME){
-    Net.init().then(function(){ return Net.getGame(resumeGid); }).then(function(g){
-      if(g && (g.st==='play'||g.st==='wait') && CUR==='vHome'){ toast('接回剛才的對局'); olOpen(resumeGid); }
+    Net.init().then(function(){ return Net.getGame(resumeGid.k,resumeGid.g); }).then(function(g){
+      if(g && (g.st==='play'||g.st==='wait') && CUR==='vHome'){ toast('接回剛才的對局'); olOpen(resumeGid.k,resumeGid.g); }
     }).catch(function(){});
   }
 }
