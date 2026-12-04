@@ -110,6 +110,32 @@ label.f small{display:block; font-weight:400; color:var(--soft); font-size:13px;
 .hint{position:absolute; width:12.4%; aspect-ratio:1/1; border-radius:50%; transform:translate(-50%,-50%); border:4px solid #E08A00; z-index:4; pointer-events:none; animation:pulse .9s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 @keyframes shake{25%{margin-left:-3px} 75%{margin-left:3px}}
+/* 吃子特效：被吃的棋子被撞飛、衝擊波、火花、「吃掉 車」字卡、棋盤小震動 */
+.fx,.fxg{position:absolute; inset:0; pointer-events:none}
+.fx .ghost{z-index:4; animation:knock .62s cubic-bezier(.3,.6,.4,1) .2s forwards}
+@keyframes knock{0%{transform:translate(-50%,-50%) scale(1) rotate(0deg); opacity:1}
+  18%{transform:translate(-50%,-50%) scale(1.18) rotate(0deg); opacity:1}
+  60%{opacity:.95}
+  100%{transform:translate(calc(-50% + var(--fx)),calc(-50% + var(--fy))) scale(.4) rotate(var(--rot)); opacity:0}}
+.fx .ring{position:absolute; width:10.3%; aspect-ratio:1/1; border-radius:50%; z-index:6; border:calc(var(--u,60px) * .1) solid var(--fxc);
+  box-shadow:0 0 0 calc(var(--u,60px) * .035) #fff, 0 0 calc(var(--u,60px) * .35) var(--fxc), inset 0 0 calc(var(--u,60px) * .2) var(--fxc);
+  animation:ring .55s ease-out .2s both}
+.fx .ring.r2{border-width:calc(var(--u,60px) * .05); animation-delay:.36s}
+@keyframes ring{0%{opacity:.95; transform:translate(-50%,-50%) scale(.6)} 100%{opacity:0; transform:translate(-50%,-50%) scale(2.4)}}
+.fx .spark{position:absolute; width:3%; aspect-ratio:1/1; border-radius:50%; background:#fff; z-index:6;
+  box-shadow:0 0 calc(var(--u,60px) * .12) calc(var(--u,60px) * .07) var(--fxc); animation:spark .62s ease-out .2s both}
+@keyframes spark{0%{opacity:1; transform:translate(-50%,-50%) scale(1.2)} 100%{opacity:0; transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(.3)}}
+.fx .eat{position:absolute; z-index:7; white-space:nowrap; font-weight:900; font-size:calc(var(--u,60px) * .4); line-height:1.2;
+  padding:.18em .6em; border-radius:999px; background:rgba(255,253,248,.96); border:2px solid currentColor; box-shadow:0 4px 12px rgba(0,0,0,.25);
+  animation:eat 1.05s ease-out .22s both}
+.fx .eat.r{color:var(--red)} .fx .eat.b{color:var(--blk)}
+.fx .eat b{font-family:var(--kai); font-size:1.3em; vertical-align:-.06em}
+@keyframes eat{0%{opacity:0; transform:translate(-50%,-110%) scale(.5)} 18%{opacity:1; transform:translate(-50%,-185%) scale(1.15)}
+  32%{transform:translate(-50%,-190%) scale(1)} 78%{opacity:1; transform:translate(-50%,-210%)} 100%{opacity:0; transform:translate(-50%,-235%)}}
+.board.hit{animation:bhit .34s ease-in-out .2s}
+@keyframes bhit{0%,100%{transform:translate(0,0)} 20%{transform:translate(-5px,2px)} 40%{transform:translate(5px,-2px)} 60%{transform:translate(-3px,1px)} 80%{transform:translate(2px,-1px)}}
+@media (prefers-reduced-motion:reduce){ .fx .spark,.fx .ring{display:none} .board.hit{animation:none} .fx .ghost{animation:fadeaway .4s .2s forwards} }
+@keyframes fadeaway{to{opacity:0}}
 .pbar{display:flex; align-items:center; gap:10px; padding:6px 10px; margin:14px 0; border-radius:12px; background:var(--card); border:1.5px solid var(--line); min-height:56px}
 .pbar .disc{width:38px; height:38px; font-size:22px}
 .pbar.turn{border-color:var(--green); box-shadow:0 0 0 2px rgba(47,107,63,.22)}
@@ -449,7 +475,7 @@ table.rank tr.me td{background:#FFF3C4}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box"><h2 id="dlgT"></h2><div class="body" id="dlgB"></div><div class="foot" id="dlgF"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="xiangqi-engine.js?v=12041125"></script>
+<script src="xiangqi-engine.js?v=12041153"></script>
 <script>
 (function(){
 'use strict';
@@ -536,8 +562,8 @@ BD.init=function(){
     '<rect x="34" y="84" width="832" height="932" fill="none" stroke="#6A4423" stroke-width="6"/>'+
     '<path d="'+L.join('')+'" fill="none" stroke="#6A4423" stroke-width="3"/>'+
     '<text class="river" x="250" y="570" text-anchor="middle">楚　河</text><text class="river" x="650" y="570" text-anchor="middle">漢　界</text>'+
-    '<g id="files"></g></svg><div class="layer" id="layer"></div>';
-  BD.layer=$('layer'); BD.el=el;
+    '<g id="files"></g></svg><div class="layer" id="layer"></div><div class="fx" id="fx"></div>';
+  BD.layer=$('layer'); BD.fxEl=$('fx'); BD.el=el;
   var setU=function(){ el.style.setProperty('--u',(el.clientWidth/9)+'px'); };
   if(window.ResizeObserver) new ResizeObserver(setU).observe(el); else window.addEventListener('resize',setU);
   setU();
@@ -573,7 +599,29 @@ BD.draw=function(b,o){
     var e=BD.layer.querySelector('[data-sq="'+o.anim.t+'"]');
     if(e){ var to=e.getAttribute('style'); e.setAttribute('style',BD.at(o.anim.f)); e.classList.add('moving'); void e.offsetWidth; e.setAttribute('style',to);
       setTimeout(function(){ e.classList.remove('moving'); },300); }
+    if(o.anim.cap) BD.capFx(o.anim.f,o.anim.t,o.anim.cap,b[o.anim.t]);
   }
+};
+/* 吃子特效：cap 是被吃的棋子，mover 是吃它的棋子（決定特效顏色） */
+BD.capFx=function(f,t,cap,mover){
+  var fx=BD.fxEl; if(!fx) return;
+  var pos=BD.at(t), u=BD.el.clientWidth/9;
+  var fr=(f/9)|0, fc=f%9, tr=(t/9)|0, tc=t%9;
+  if(BD.flip){ fr=9-fr; fc=8-fc; tr=9-tr; tc=8-tc; }
+  var dx=tc-fc, dy=tr-fr, len=Math.sqrt(dx*dx+dy*dy)||1; dx/=len; dy/=len;
+  var col=mover>0?'#E3261A':'#1F4FB8', h=[];
+  var side=(dx<-0.01)?-1:(dx>0.01)?1:(Math.random()<.5?-1:1);
+  h.push('<b class="pc ghost '+(cap>0?'r':'b')+'" style="'+pos+';--fx:'+(side*u*1.9+dx*u*0.5).toFixed(1)+'px;--fy:'+(u*0.9+dy*u*0.3).toFixed(1)+'px;--rot:'+(side*240)+'deg">'+XQ.pieceChar(cap)+'</b>');
+  h.push('<i class="ring" style="'+pos+';--fxc:'+col+'"></i><i class="ring r2" style="'+pos+';--fxc:'+col+'"></i>');
+  for(var i=0;i<14;i++){
+    var a=i/14*Math.PI*2+Math.random()*0.35, d=u*(1.0+Math.random()*0.9);
+    h.push('<i class="spark" style="'+pos+';--fxc:'+(i%3?col:'#FFB300')+';--sx:'+(Math.cos(a)*d).toFixed(1)+'px;--sy:'+(Math.sin(a)*d).toFixed(1)+'px"></i>');
+  }
+  h.push('<span class="eat '+(cap>0?'r':'b')+'" style="'+pos+'">吃掉 <b>'+XQ.pieceChar(cap)+'</b>'+(Math.abs(cap)===XQ.R?'！':'')+'</span>');
+  var g=document.createElement('div'); g.className='fxg'; g.innerHTML=h.join(''); fx.appendChild(g);
+  setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },1500);
+  BD.el.classList.remove('hit'); void BD.el.offsetWidth; BD.el.classList.add('hit');
+  setTimeout(function(){ BD.el.classList.remove('hit'); },700);
 };
 
 /* ---------- 電腦（Web Worker） ---------- */
@@ -663,7 +711,7 @@ function doMove(m){
   if(M.mode==='ai' && M.game.pos.side!==M.me) aiTurn();
 }
 function moved(m,cap){
-  var g=M.game; SND.play(cap?'cap':'move');
+  var g=M.game; if(cap) setTimeout(function(){ SND.play('cap'); },200); else SND.play('move');
   if(g.checks[g.checks.length-1]) setTimeout(function(){ SND.play('check'); },140);
 }
 
@@ -674,7 +722,7 @@ function render(o){
   var last=n?{f:shown.moves[n-1]>>8, t:shown.moves[n-1]&255}:null;
   var sig=[shown.pos.key,shown.pos.lock,n,M.view,M.sel,M.targets.join(','),M.hint?M.hint.f+'-'+M.hint.t:'',BD.flip].join('|');
   if(o.anim || sig!==BD.sig){
-    BD.draw(shown.pos.b,{sel:M.view===null?M.sel:-1, targets:M.view===null?M.targets:[], last:last, chk:kingInCheck(shown), hint:M.view===null?M.hint:null, anim:(M.view===null)?o.anim:null});
+    BD.draw(shown.pos.b,{sel:M.view===null?M.sel:-1, targets:M.view===null?M.targets:[], last:last, chk:kingInCheck(shown), hint:M.view===null?M.hint:null, anim:(M.view===null&&o.anim)?{f:o.anim.f,t:o.anim.t,cap:g.caps[g.caps.length-1]}:null});
     BD.sig=sig;
   }
   renderBars(); renderStatus(); renderMoves(); renderCtrlState(); renderReview();
