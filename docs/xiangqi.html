@@ -226,6 +226,29 @@ button.ccard{cursor:pointer}
 .ccard.drop{animation:drop .3s ease-out}
 .cjcover{position:fixed; inset:0; z-index:40; background:rgba(30,20,10,.86); display:grid; place-items:center; padding:20px}
 .cjcover .panel{text-align:center; max-width:420px}
+/* 西洋棋：木頭色格子，棋子用文字符號（加 FE0E 不要變成表情符號） */
+.chboard{position:relative; width:100%; aspect-ratio:1/1; border-radius:6px; user-select:none; -webkit-user-select:none; touch-action:manipulation; cursor:pointer; overflow:hidden; margin:6px 0;
+  box-shadow:0 0 0 5px #8B5A2B, 0 0 0 7px #5E3B1A, 0 12px 26px rgba(74,45,15,.3)}
+.chboard .sqs{position:absolute; inset:0; display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr)}
+.chboard .sq{position:relative; font-style:normal}
+.chboard .sq.lt{background:#F0D9B5} .chboard .sq.dk{background:#B58863}
+.chboard .sq.lm{box-shadow:inset 0 0 0 200px rgba(255,214,64,.45)}
+.chboard .sq.sel{box-shadow:inset 0 0 0 200px rgba(47,107,63,.5)}
+.chboard .sq.chk{box-shadow:inset 0 0 calc(var(--sq,50px)*.35) calc(var(--sq,50px)*.12) #E53935}
+.chboard .sq .fl,.chboard .sq .rk{position:absolute; font-size:calc(var(--sq,50px)*.2); font-weight:700; color:rgba(60,35,10,.7); line-height:1}
+.chboard .sq .fl{right:3px; bottom:2px} .chboard .sq .rk{left:3px; top:2px}
+.chp{position:absolute; transform:translate(-50%,-53%); font-size:calc(var(--sq,50px)*.84); line-height:1; z-index:2; pointer-events:none; font-family:"Apple Symbols","Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols2","Noto Sans Symbols",serif; font-style:normal; font-weight:400}
+.chp.w{color:#FFFDF6; -webkit-text-stroke:1.3px #2A2118; text-shadow:0 2px 3px rgba(0,0,0,.35)}
+.chp.k{color:#1C1C1C; -webkit-text-stroke:.6px #000; text-shadow:0 2px 3px rgba(0,0,0,.3)}
+.chp.drop{animation:chdrop .22s ease-out}
+@keyframes chdrop{0%{transform:translate(-50%,-53%) scale(1.3); opacity:.5} 100%{transform:translate(-50%,-53%) scale(1); opacity:1}}
+.chboard .dot{width:calc(var(--sq,50px)*.3); background:rgba(47,107,63,.75); opacity:1}
+.chboard .ring{position:absolute; width:calc(var(--sq,50px)*.9); aspect-ratio:1/1; border-radius:50%; transform:translate(-50%,-50%); border:max(3px,calc(var(--sq,50px)*.07)) solid rgba(47,107,63,.8); z-index:3; pointer-events:none}
+.chboard .hint{width:calc(var(--sq,50px)*.92)}
+.chic{font-size:30px; line-height:1; flex:none; font-family:"Apple Symbols","Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols2","Noto Sans Symbols",serif; font-style:normal} .chic.w{color:#FFFDF6; -webkit-text-stroke:1px #2A2118} .chic.k{color:#1C1C1C}
+.list li .chic{font-size:28px}
+.chcaps{display:flex; flex-wrap:wrap; gap:0 1px; font-size:19px; max-width:42%; justify-content:flex-end; line-height:1.1}
+.chcaps i{font-style:normal; font-family:"Apple Symbols","Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols2","Noto Sans Symbols",serif} .chcaps i.w{color:#FFFDF6; -webkit-text-stroke:.8px #2A2118} .chcaps i.k{color:#1C1C1C}
 .cardic{display:inline-grid; place-items:center; width:26px; height:34px; border-radius:5px; border:3px solid #D64535; background:#FFFDF6; color:#D64535; font-weight:900; font-size:15px; flex:none}
 @media (max-width:520px){ .cjhand .ccard{width:54px; font-size:12px} .cjtop .ccard{width:80px; font-size:17px} .cjpile .ccard{width:62px} .cjtable{gap:14px} }
 .pbar{display:flex; align-items:center; gap:10px; padding:6px 10px; margin:14px 0; border-radius:12px; background:var(--card); border:1.5px solid var(--line); min-height:56px}
@@ -337,7 +360,7 @@ table.rank tr.me td{background:#FFF3C4}
     <p class="event">～期末喝一盃線上象棋錦標賽～</p>
   </div>
   <div class="cards">
-    <button class="card" type="button" data-go="setup"><span class="disc r">帥</span><div><b>單機練習</b><span>和電腦下象棋、暗棋、五子棋、圍棋、玩顏色接龍，或兩個人用同一台平板對下</span></div></button>
+    <button class="card" type="button" data-go="setup"><span class="disc r">帥</span><div><b>單機練習</b><span>和電腦下象棋、西洋棋、暗棋、五子棋、圍棋、玩顏色接龍，或兩個人用同一台平板對下</span></div></button>
     <button class="card" type="button" data-go="online"><span class="disc b">將</span><div><b>連線對戰</b><span>用班級座號登入，跟同學即時對下，贏了加積分、上排行榜</span></div></button>
   </div>
   <div class="resume" id="resume" hidden><p id="resumeTxt"></p><button class="btn dark" type="button" id="resumeBtn">繼續下</button></div>
@@ -359,6 +382,7 @@ table.rank tr.me td{background:#FFF3C4}
         <button type="button" data-v="dk" aria-pressed="false">暗棋<small>棋子蓋著，翻開來比大小</small></button>
         <button type="button" data-v="gm" aria-pressed="false">五子棋<small>先連成五顆就贏</small></button>
         <button type="button" data-v="go" aria-pressed="false">圍棋<small>9 路，吃子棋或正規圍棋</small></button>
+        <button type="button" data-v="ch" aria-pressed="false">西洋棋<small>國際象棋，將死對方的王就贏</small></button>
         <button type="button" data-v="cj" aria-pressed="false">顏色接龍<small>卡牌：接同顏色或同數字，先出完的贏</small></button>
       </div>
     </div>
@@ -393,6 +417,16 @@ table.rank tr.me td{background:#FFF3C4}
           <button type="button" data-v="me" aria-pressed="true">我先翻<small>翻到什麼顏色就是那一方</small></button>
           <button type="button" data-v="ai" aria-pressed="false">電腦先翻</button>
           <button type="button" data-v="x" aria-pressed="false">隨機</button>
+        </div>
+      </div>
+      <div id="chOpts" hidden>
+        <h3>電腦有多強</h3>
+        <div class="seg lv" id="segChLv"></div>
+        <h3>我要下</h3>
+        <div class="seg" id="segChSide">
+          <button type="button" data-v="1" aria-pressed="true">白棋<small>先走</small></button>
+          <button type="button" data-v="-1" aria-pressed="false">黑棋<small>後走</small></button>
+          <button type="button" data-v="0" aria-pressed="false">隨機<small>抽籤決定</small></button>
         </div>
       </div>
       <div id="cjOpts" hidden>
@@ -487,6 +521,31 @@ table.rank tr.me td{background:#FFF3C4}
   </div>
 </section>
 
+<!-- 西洋棋（練習、連線、觀戰、看棋譜共用） -->
+<section class="view" id="vChess" hidden>
+  <div class="playwrap">
+    <div class="boardcol gbcol">
+      <div class="pbar" id="chTop"></div>
+      <div class="chboard" id="chBoard" role="application" aria-label="西洋棋盤"></div>
+      <div class="pbar" id="chBot"></div>
+    </div>
+    <aside class="side">
+      <div class="status" id="chStatus" aria-live="polite"></div>
+      <div class="offer" id="chOffer" hidden><span>對方提議和棋，你同意嗎？</span><button class="btn sm" type="button" id="chOffYes">同意和棋</button><button class="btn sm" type="button" id="chOffNo">繼續下</button></div>
+      <div class="ctrl" id="chCtrl"></div>
+      <div class="rbar" id="chRbar" hidden>
+        <span class="lab" id="chRLab"></span>
+        <button class="btn sm" type="button" data-c="first" aria-label="第一步">⏮</button>
+        <button class="btn sm" type="button" data-c="prev" aria-label="上一步">◀</button>
+        <button class="btn sm" type="button" data-c="next" aria-label="下一步">▶</button>
+        <button class="btn sm" type="button" data-c="last" aria-label="最後一步">⏭</button>
+      </div>
+      <div class="dkrule"><b>西洋棋</b>：白棋先走。王一格、后直斜都能走、車直走、象斜走、馬走「日」（可以跳過棋子）、兵往前一格（第一步可以兩格，斜前方吃子）。<b>將死對方的王就贏</b>。</div>
+      <div class="movesbox"><h3>棋譜（點一步可以回去看）</h3><ol class="moves dklog gblog" id="chLog"></ol></div>
+    </aside>
+  </div>
+</section>
+
 <!-- 顏色接龍（練習、連線、觀戰、看牌局共用） -->
 <section class="view" id="vCard" hidden>
   <div class="cjwrap">
@@ -550,6 +609,7 @@ table.rank tr.me td{background:#FFF3C4}
           <button type="button" data-v="dk" aria-pressed="false">暗棋</button>
           <button type="button" data-v="gm" aria-pressed="false">五子棋</button>
           <button type="button" data-v="go" aria-pressed="false">圍棋</button>
+          <button type="button" data-v="ch" aria-pressed="false">西洋棋</button>
           <button type="button" data-v="cj" aria-pressed="false">顏色接龍</button>
         </div>
         <div id="roomGoMd" hidden>
@@ -608,10 +668,10 @@ table.rank tr.me td{background:#FFF3C4}
   <button class="btn sm ghost back" type="button" id="rankBack">← 返回</button>
   <div class="panel">
     <h2>排行榜</h2>
-    <div class="tabs seg" id="rankKind"><button type="button" data-v="xq" aria-pressed="true">象棋積分</button><button type="button" data-v="dk" aria-pressed="false">暗棋積分</button><button type="button" data-v="gm" aria-pressed="false">五子棋積分</button><button type="button" data-v="go" aria-pressed="false">圍棋積分</button><button type="button" data-v="cj" aria-pressed="false">顏色接龍積分</button></div>
+    <div class="tabs seg" id="rankKind"><button type="button" data-v="xq" aria-pressed="true">象棋積分</button><button type="button" data-v="dk" aria-pressed="false">暗棋積分</button><button type="button" data-v="gm" aria-pressed="false">五子棋積分</button><button type="button" data-v="go" aria-pressed="false">圍棋積分</button><button type="button" data-v="ch" aria-pressed="false">西洋棋積分</button><button type="button" data-v="cj" aria-pressed="false">顏色接龍積分</button></div>
     <div class="tabs seg" id="rankTabs"></div>
     <div class="scrollx"><table class="rank" id="rankTbl"></table></div>
-    <p class="note">至少下過一盤連線對戰才會上榜。象棋、暗棋、五子棋、圍棋、顏色接龍的積分分開算，都從 1200 開始。</p>
+    <p class="note">至少下過一盤連線對戰才會上榜。每一種的積分分開算，都從 1200 開始。</p>
   </div>
 </section>
 
@@ -680,6 +740,15 @@ table.rank tr.me td{background:#FFF3C4}
       <li><b>正規圍棋</b>：雙方連續虛手就結束，開始數地：<b>自己的棋子＋只被自己圍住的空點</b>，黑棋先下比較佔便宜，所以要再<b>扣 7</b>（貼目），多的人贏。
         電腦不會幫你判斷死棋：<b>對方的死棋要真的吃掉</b>，那片地才算你的。</li>
     </ul>
+    <h2 style="margin-top:14px">西洋棋怎麼玩</h2>
+    <ul>
+      <li>8×8 的棋盤，<b>白棋先走</b>，棋子放在格子裡（不是交叉點）。</li>
+      <li><b>王</b>：往任何方向走一格。<b>后</b>：直的、橫的、斜的都能走，格數不限。<b>車</b>：直走、橫走。<b>象</b>：斜走。<b>馬</b>：走「日」字（直兩格再橫一格），<b>可以跳過</b>別的棋子。</li>
+      <li><b>兵</b>：只能往前走一格（第一次可以走兩格），吃子是吃<b>斜前方</b>的棋子；走到最後一排可以<b>升變</b>成后、車、象或馬。</li>
+      <li><b>王車易位</b>：王和車都還沒動過、中間沒有棋子、王沒有被將軍也不會經過被攻擊的格子時，王往車的方向走兩格，車跳到王的另一邊。</li>
+      <li><b>吃過路兵</b>：對方的兵第一步走兩格、剛好停在你的兵旁邊，下一步你可以斜走到它經過的那一格把它吃掉。</li>
+      <li>把對方的王<b>將死</b>（怎麼走都會被吃）就贏。輪到的人沒有被將軍卻沒棋可以走（逼和）、50 回合沒有吃子也沒有動兵、同一個局面出現三次、或雙方都不夠子力將死對方，算和棋。</li>
+    </ul>
     <h2 style="margin-top:14px">顏色接龍怎麼玩</h2>
     <ul>
       <li>每人 7 張牌，翻開一張數字牌開始。輪到你：出一張和桌上<b>同顏色</b>（紅●黃★綠▲藍◆）或<b>同數字、同符號</b>的牌。</li>
@@ -721,7 +790,7 @@ table.rank tr.me td{background:#FFF3C4}
       </div>
       <div class="panel">
         <h2>新賽季</h2>
-        <p class="note">所有人的象棋、暗棋、五子棋、圍棋、顏色接龍積分都回到 1200、勝負歸零（選手和密碼保留，舊的棋譜也保留）。</p>
+        <p class="note">所有人每一種的積分都回到 1200、勝負歸零（選手和密碼保留，舊的棋譜也保留）。</p>
         <button class="btn pri" type="button" id="tSeason" style="margin-top:10px">開始新賽季</button>
       </div>
     </div>
@@ -736,11 +805,12 @@ table.rank tr.me td{background:#FFF3C4}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box"><h2 id="dlgT"></h2><div class="body" id="dlgB"></div><div class="foot" id="dlgF"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="xiangqi-engine.js?v=12050616"></script>
-<script src="xiangqi-dark.js?v=12050616"></script>
-<script src="xiangqi-gomoku.js?v=12050616"></script>
-<script src="xiangqi-go.js?v=12050616"></script>
-<script src="xiangqi-color.js?v=12050616"></script>
+<script src="xiangqi-engine.js?v=12072209"></script>
+<script src="xiangqi-dark.js?v=12072209"></script>
+<script src="xiangqi-gomoku.js?v=12072209"></script>
+<script src="xiangqi-go.js?v=12072209"></script>
+<script src="xiangqi-color.js?v=12072209"></script>
+<script src="xiangqi-chess.js?v=12072209"></script>
 <script>
 (function(){
 'use strict';
@@ -929,7 +999,7 @@ document.addEventListener('click',function(e){ var b=e.target.closest('[data-go]
 $('rankBack').onclick=function(){ go(RANK_BACK); };
 $('rulesBack').onclick=function(){ go(RANK_BACK); };
 $('brand').onclick=async function(){
-  if(((CUR==='vPlay' && M.mode==='online')||(CUR==='vDark' && DK.mode==='online')||(CUR==='vGrid' && GB.mode==='online')||(CUR==='vCard' && CJV.mode==='online')) && OL.d && OL.d.st==='play'){
+  if(((CUR==='vPlay' && M.mode==='online')||(CUR==='vDark' && DK.mode==='online')||(CUR==='vGrid' && GB.mode==='online')||(CUR==='vCard' && CJV.mode==='online')||(CUR==='vChess' && CHV.mode==='online')) && OL.d && OL.d.st==='play'){
     if(!(await confirmBox('離開對局？','棋還沒下完，離開後你的時間會繼續走。<br>之後可以從大廳「回到對局」。','離開'))) return;
   }
   if(CUR==='vWait'){ await cancelRoom(); }
@@ -1116,12 +1186,15 @@ async function ctrlAct(k){
    ===================================================================== */
 var getGame=seg('segGame',function(){ updOpts(); lsSet('xq_game',getGame()); }), getOpp=seg('segOpp',function(){ updOpts(); });
 function updOpts(){ var g=getGame(), ai=getOpp()==='ai', gb=(g==='gm'||g==='go');
-  $('aiOpts').hidden=!(ai&&g==='xq'); $('dkOpts').hidden=!(ai&&g==='dk'); $('gbOpts').hidden=!(ai&&gb); $('goMdPanel').hidden=(g!=='go'); $('cjOpts').hidden=!(ai&&g==='cj');
+  $('aiOpts').hidden=!(ai&&g==='xq'); $('dkOpts').hidden=!(ai&&g==='dk'); $('gbOpts').hidden=!(ai&&gb); $('goMdPanel').hidden=(g!=='go'); $('cjOpts').hidden=!(ai&&g==='cj'); $('chOpts').hidden=!(ai&&g==='ch');
   if(g==='cj') showRecords();
   if(gb && $('segGbLv').dataset.k!==g){ $('segGbLv').dataset.k=g; gbLvButtons(g); } }
 var getSide=seg('segSide');
 var getGbSide=seg('segGbSide'), getGbLv=seg('segGbLv'), getGoMd=seg('segGoMd',function(){ showRecords(); });
-var getCjOpp=seg('segCjOpp',function(){ showRecords(); }), getCjLv=seg('segCjLv');
+var getCjOpp=seg('segCjOpp',function(){ showRecords(); }), getCjLv=seg('segCjLv'), getChLv=seg('segChLv'), getChSide=seg('segChSide');
+(function(){ var L=CHESS.LEVELS, pref=lsGet('xq_chpref',{})||{}, sel=pref.level||2, h=[];
+  for(var i=1;i<L.length;i++) h.push('<button type="button" data-v="'+i+'" aria-pressed="'+(i===sel?'true':'false')+'">'+L[i].name+'<small>'+L[i].desc+'</small><span class="rec" id="chrec'+i+'"></span></button>');
+  $('segChLv').innerHTML=h.join(''); if(pref.side!=null) setSeg('segChSide',pref.side); })();
 (function(){ var L=CJ.LEVELS, pref=lsGet('xq_cjpref',{})||{}, sel=pref.level||2, h=[];
   for(var i=1;i<L.length;i++) h.push('<button type="button" data-v="'+i+'" aria-pressed="'+(i===sel?'true':'false')+'">'+L[i].name+'<small>'+L[i].desc+'</small><span class="rec" id="cjrec'+i+'"></span></button>');
   $('segCjLv').innerHTML=h.join(''); if(pref.opp) setSeg('segCjOpp',pref.opp); })();
@@ -1145,6 +1218,7 @@ function showRecords(){
   var st=lsGet('xq_stats',{}), ds=lsGet('xq_dstats',{}), fmt=function(s){ return s?('你 '+s.w+' 勝 '+s.l+' 負'+(s.d?' '+s.d+' 和':'')):''; };
   for(var i=1;i<=5;i++){ var e=$('rec'+i); if(e) e.textContent=fmt(st[i]); }
   for(var j=1;j<=3;j++){ var d=$('dkrec'+j); if(d) d.textContent=fmt(ds[j]); }
+  var hs=lsGet('xq_chstats',{}); for(var hq=1;hq<=5;hq++){ var he=$('chrec'+hq); if(he) he.textContent=fmt(hs[hq]); }
   var cs=lsGet('xq_cjstats',{}); for(var q=1;q<=3;q++){ var ce=$('cjrec'+q); if(ce) ce.textContent=fmt(cs[(1+(+getCjOpp()||1))+'-'+q]); }
   var g=getGame(); if(g==='gm'||g==='go'){ var gs=lsGet('xq_gbstats',{}), LV=gbEngine(g).LEVELS;
     for(var k=1;k<LV.length;k++){ var e=$('gbrec'+k); if(e) e.textContent=fmt(gs[g+(g==='go'?'-'+(getGoMd()||'cap'):'')+'-'+k]); } }
@@ -1153,6 +1227,7 @@ var LAST_CFG=null;
 $('startBtn').onclick=function(){
   var gk=getGame();
   if(gk==='cj'){ var cc={mode:getOpp(), level:+getCjLv(), opp:+getCjOpp()}; lsSet('xq_cjpref',cc); startCard(cc); return; }
+  if(gk==='ch'){ var hc={mode:getOpp(), level:+getChLv(), side:+getChSide()}; lsSet('xq_chpref',hc); startChess(hc); return; }
   if(gk==='gm'||gk==='go'){ var gc={mode:getOpp(), level:+getGbLv(), side:+getGbSide()}; if(gk==='go') gc.md=getGoMd()||'cap'; gbSavePref(gk,gc); startGrid(gk,gc); return; }
   if(getGame()==='dk'){ var dc={mode:getOpp(), level:+getDkLv(), first:getDkFirst()}; lsSet('xq_dpref',dc); startDark(dc); return; }
   var cfg={mode:getOpp(), level:+getLv(), side:+getSide()};
@@ -1239,6 +1314,7 @@ function goHome(){
   if(dv && dv.st){ var dc=dv.cfg; cand.push({k:'dk', t:dv.t||0, txt:'上一盤暗棋還沒下完：'+(dc.mode==='ai'?'和電腦（'+DK_LV[dc.level]+'）':'兩人同一台')+'，已經下了 '+dv.st.ply+' 步。'}); }
   ['gm','go'].forEach(function(k){ var gv=lsGet('xq_'+k,null); if(!gv || !gv.cfg || !gv.moves || !gv.moves.length) return;
     var gc=gv.cfg, LV=gbEngine(k).LEVELS; cand.push({k:k, t:gv.t||0, txt:'上一盤'+kindName(k,gc.md)+'還沒下完：'+(gc.mode==='ai'?'和電腦（'+(LV[gc.level]||LV[2]).name+'）':'兩人同一台')+'，已經下了 '+gv.moves.length+' 手。'}); });
+  var hv=lsGet('xq_ch',null); if(hv && hv.cfg && hv.codes && hv.codes.length){ var h2=hv.cfg; cand.push({k:'ch', t:hv.t||0, txt:'上一盤西洋棋還沒下完：'+(h2.mode==='ai'?'和電腦（'+CHESS.LEVELS[h2.level||2].name+'）':'兩人同一台')+'，已經走了 '+hv.codes.length+' 步。'}); }
   var cv=lsGet('xq_cj',null); if(cv && cv.cfg && cv.codes && cv.codes.length){ var c2=cv.cfg; cand.push({k:'cj', t:cv.t||0, txt:'上一盤顏色接龍還沒玩完：'+(c2.mode==='ai'?'和 '+(c2.opp||1)+' 個電腦（'+CJ.LEVELS[c2.level||2].name+'）':'兩人同一台')+'，已經出了 '+cv.codes.length+' 手。'}); }
   cand.sort(function(a,b){ return b.t-a.t; });
   if(cand.length){ $('resumeTxt').textContent=cand[0].txt; $('resume').hidden=false; RESUME=cand[0].k; } else $('resume').hidden=true;
@@ -1247,6 +1323,7 @@ function goHome(){
 var RESUME='xq';
 $('resumeBtn').onclick=function(){
   if(RESUME==='dk'){ var dv=lsGet('xq_dark',null); if(dv&&dv.st) startDark(dv.cfg,dv); return; }
+  if(RESUME==='ch'){ var hv=lsGet('xq_ch',null); if(hv&&hv.cfg) startChess(hv.cfg,hv); return; }
   if(RESUME==='cj'){ var cv=lsGet('xq_cj',null); if(cv&&cv.cfg) startCard(cv.cfg,cv); return; }
   if(RESUME==='gm'||RESUME==='go'){ var gv=lsGet('xq_'+RESUME,null); if(gv&&gv.cfg) startGrid(RESUME,gv.cfg,gv); return; }
   var sv=lsGet('xq_practice',null); if(!sv) return;
@@ -1565,10 +1642,11 @@ DK.end=function(){
    ===================================================================== */
 function gbEngine(k){ return k==='go'?GO:GM; }
 function stoneName(c){ return c>0?'黑棋':'白棋'; }
-function kindName(k,md){ return k==='cj'?'顏色接龍':k==='dk'?'暗棋':k==='gm'?'五子棋':k==='go'?(md==='cap'?'圍棋・吃子棋':md==='area'?'圍棋・正規':'圍棋'):'象棋'; }
-function kindShort(k){ return k==='cj'?'顏色接龍':k==='dk'?'暗棋':k==='gm'?'五子棋':k==='go'?'圍棋':'象棋'; }
+function kindName(k,md){ return k==='ch'?'西洋棋':k==='cj'?'顏色接龍':k==='dk'?'暗棋':k==='gm'?'五子棋':k==='go'?(md==='cap'?'圍棋・吃子棋':md==='area'?'圍棋・正規':'圍棋'):'象棋'; }
+function kindShort(k){ return k==='ch'?'西洋棋':k==='cj'?'顏色接龍':k==='dk'?'暗棋':k==='gm'?'五子棋':k==='go'?'圍棋':'象棋'; }
 function kindIcon(k,first){
   if(k==='dk') return '<span class="disc n">暗</span>';
+  if(k==='ch') return '<span class="chic '+(first===false?'k':'w')+'">'+CHESS.GLYPH[6]+'</span>';
   if(k==='cj') return '<span class="cardic">'+(first===false?'★':'●')+'</span>';
   if(k==='gm'||k==='go') return '<span class="stone '+(first===false?'w':'k')+'"></span>';
   return '<span class="disc '+(first===false?'b':'r')+'">'+(first===false?'將':'帥')+'</span>';
@@ -1590,7 +1668,7 @@ EngineWorker.prototype.think=function(st,lv,o,cb){
 };
 EngineWorker.prototype.cancel=function(){ var pending=!!this.cb; this.seq++; this.cb=null; if(pending && this.w){ this.w.terminate(); this.w=null; this.tried=false; } };
 var GBW={gm:new EngineWorker('xiangqi-gomoku.js',function(st,lv){ return GM.ai(st,lv); }), go:new EngineWorker('xiangqi-go.js',function(st,lv,o){ return GO.ai(st,lv,o); })};
-function gbStop(){ GBW.gm.cancel(); GBW.go.cancel(); GB.token++; GB.busy=false; }
+function gbStop(){ GBW.gm.cancel(); GBW.go.cancel(); if(GBW.ch) GBW.ch.cancel(); GB.token++; GB.busy=false; if(typeof CHV!=='undefined'){ CHV.token++; CHV.busy=false; } }
 
 var GB={kind:'gm', E:GM, n:15, st:null, states:[], moves:[], log:[], cfg:null, mode:'ai', level:2, hp:1, over:null, busy:false, hint:-1, hintText:'', token:0, names:null, view:null, built:null};
 GB.setKind=function(k){ GB.kind=k; GB.E=gbEngine(k); GB.n=GB.E.N; if(GB.built!==k) GB.build(); };
@@ -2212,6 +2290,295 @@ function cjEnd(d){
 }
 
 /* =====================================================================
+   西洋棋：單機（和電腦五級、兩人同一台）、連線、觀戰、看棋譜
+   白棋 = 1 = 連線的 r（先走），黑棋 = -1 = b
+   ===================================================================== */
+var CH_LV=CHESS.LEVELS;
+function chSideName(c){ return c>0?'白棋':'黑棋'; }
+GBW.ch=new EngineWorker('xiangqi-chess.js',function(st,lv,o){ return CHESS.ai(st,lv,o); });
+var CHV={g:null, mode:'ai', level:2, me:1, cfg:null, over:null, sel:-1, targets:[], view:null, hint:null, busy:false, token:0, names:null, flip:false, built:false};
+CHV.build=function(){
+  var el=$('chBoard'), h=[];
+  for(var r=0;r<8;r++) for(var c=0;c<8;c++) h.push('<i class="sq '+((r+c)&1?'dk':'lt')+'" data-r="'+r+'" data-c="'+c+'"></i>');
+  el.innerHTML='<div class="sqs">'+h.join('')+'</div><div class="layer" id="chLayer"></div>';
+  CHV.layer=$('chLayer'); CHV.el=el;
+  var setU=function(){ el.style.setProperty('--sq',(el.clientWidth/8)+'px'); };
+  if(window.ResizeObserver) new ResizeObserver(setU).observe(el); else window.addEventListener('resize',setU);
+  setU();
+  el.addEventListener('click',function(e){
+    var rc=el.getBoundingClientRect(), c=Math.floor((e.clientX-rc.left)/rc.width*8), r=Math.floor((e.clientY-rc.top)/rc.height*8);
+    if(c<0||c>7||r<0||r>7) return;
+    if(CHV.flip){ r=7-r; c=7-c; }
+    CHV.tap(r*16+c);
+  });
+  CHV.built=true;
+};
+/* 畫面上的位置（0x88 格子 → 百分比），翻轉時上下左右對調 */
+CHV.at=function(s){ var r=s>>4, c=s&7; if(CHV.flip){ r=7-r; c=7-c; } return 'left:'+((c+.5)*12.5)+'%;top:'+((r+.5)*12.5)+'%'; };
+CHV.shown=function(){ if(CHV.view===null) return CHV.g; var g=new CHESS.Game(); for(var i=0;i<CHV.view;i++) g.play(CHV.g.moves[i]); return g; };
+CHV.myTurn=function(){
+  var t=CHV.g.pos.turn;
+  if(CHV.mode==='pass') return true;
+  if(CHV.mode==='ai') return t===CHV.me;
+  if(CHV.mode==='online') return !!(OL.d && OL.d.st==='play' && t===CHV.me && !OL.sending);
+  return false;
+};
+CHV.who=function(col){
+  if(CHV.mode==='ai') return col===CHV.me?'你':'電腦・'+CH_LV[CHV.level].name;
+  if(CHV.mode==='pass') return chSideName(col);
+  var n=CHV.names||{}, pid=col>0?n.r:n.b;
+  if(CHV.mode==='online' && ME && pid===ME.pid) return '你';
+  return (col>0?n.rn:n.bn)||'?';
+};
+CHV.draw=function(o){
+  o=o||{}; var g=CHV.shown(), b=g.pos.b, h=[], n=g.moves.length;
+  /* 格子標示：上一步、選到、被將軍 */
+  var marks={}; if(n){ var lm=g.moves[n-1]; marks[CHESS.mFrom(lm)]='lm'; marks[CHESS.mTo(lm)]='lm'; }
+  if(CHV.view===null && CHV.sel>=0) marks[CHV.sel]='sel';
+  if(g.inCheck()) marks[g.pos.turn>0?g.pos.kw:g.pos.kb]='chk';
+  CHV.el.querySelectorAll('.sq').forEach(function(q){ var r=+q.dataset.r, c=+q.dataset.c; if(CHV.flip){ r=7-r; c=7-c; } var s=r*16+c;
+    q.className='sq '+((r+c)&1?'dk':'lt')+(marks[s]?' '+marks[s]:'');
+    var lab=''; if(+q.dataset.r===7) lab+='<b class="fl">'+'abcdefgh'[c]+'</b>'; if(+q.dataset.c===0) lab+='<b class="rk">'+(8-r)+'</b>'; q.innerHTML=lab; });
+  for(var s=0;s<128;s++){ if(s&0x88){ s+=7; continue; } var p=b[s]; if(!p) continue;
+    h.push('<b class="chp '+(p>0?'w':'k')+(o.drop===s&&CHV.view===null?' drop':'')+'" style="'+CHV.at(s)+'">'+CHESS.GLYPH[Math.abs(p)]+'</b>'); }
+  if(CHV.view===null) CHV.targets.forEach(function(t){ h.push('<i class="'+(b[t]?'ring':'dot')+'" style="'+CHV.at(t)+'"></i>'); });
+  if(CHV.view===null && CHV.hint){ h.push('<i class="hint" style="'+CHV.at(CHESS.mFrom(CHV.hint))+'"></i><i class="hint" style="'+CHV.at(CHESS.mTo(CHV.hint))+'"></i>'); }
+  CHV.layer.innerHTML=h.join('');
+};
+CHV.bar=function(el,col){
+  var g=CHV.shown(), caps=[], h=[];
+  for(var i=0;i<g.caps.length;i++){ var cp=g.caps[i]; if(cp && (cp>0)!==(col>0)) caps.push(Math.abs(cp)); }
+  caps.sort(function(a,b2){ return b2-a; });
+  var sub=chSideName(col)+(col>0?'・先走':'・後走');
+  if(CHV.names && (CHV.mode==='online'||CHV.mode==='watch'||CHV.mode==='review')){ var n=CHV.names, pid=col>0?n.r:n.b, e2=col>0?n.re:n.be; sub=chSideName(col)+'・'+(pid||'')+(e2?'・積分 '+e2:''); }
+  h.push('<span class="chic '+(col>0?'w':'k')+'">'+CHESS.GLYPH[6]+'</span><span class="pn"><b>'+esc(CHV.who(col))+'</b><small>'+esc(sub)+'</small></span>');
+  if(caps.length) h.push('<span class="chcaps" title="吃掉的棋子">'+caps.map(function(a){ return '<i class="'+(col>0?'k':'w')+'">'+CHESS.GLYPH[a]+'</i>'; }).join('')+'</span>');
+  if(CHV.mode==='online'||CHV.mode==='watch') h.push('<span class="clock" data-side="'+col+'"></span>');
+  el.innerHTML=h.join('');
+  el.classList.toggle('turn',!CHV.over && CHV.view===null && CHV.g.pos.turn===col);
+};
+function chWhyText(o){
+  if(!o) return '';
+  if(o.why==='time'||o.why==='resign'){ var lz=o.w?CHV.who(-o.w):''; return (lz==='你'?'你':lz+' ')+(o.why==='time'?'超時':'認輸'); }
+  if(o.why==='agree') return '雙方同意和棋';
+  if(o.why==='abort') return WHY.abort;
+  return CHESS.WHY[o.why]||o.why||'';
+}
+CHV.render=function(o){
+  var bottom=CHV.flip?-1:1;
+  CHV.draw(o); CHV.bar($('chBot'),bottom); CHV.bar($('chTop'),-bottom);
+  var g=CHV.g, col=g.pos.turn, chk=g.inCheck(), t='', cls='';
+  if(CHV.over){ var w=CHV.over.w, why=chWhyText(CHV.over);
+    if(CHV.over.why==='abort') t='本局不計分：'+why;
+    else if(!w) t='和棋　'+why;
+    else if(CHV.mode==='ai') t=(w===CHV.me?'你贏了！':'電腦贏了　')+why;
+    else if(CHV.mode==='online') t=(w===CHV.me?'你贏了！':'這盤輸了　')+why;
+    else t=chSideName(w)+'勝　'+why;
+    if((CHV.mode==='ai'||CHV.mode==='online')&&w===CHV.me) cls='good';
+  } else if(CHV.view!==null) t='正在看第 '+CHV.view+' 步（棋局沒有改變，按 ⏭ 回到現在）';
+  else if(CHV.mode==='review') t='看棋譜';
+  else if(CHV.mode==='watch') t='觀戰中・輪到'+chSideName(col)+(chk?'（將軍！）':'');
+  else if(CHV.mode==='online' && OL.sending) t='送出中…';
+  else if(CHV.mode==='online' && col!==CHV.me) t='等對手下…'+(OL.d&&OL.d.dw===(OL.side>0?'r':'b')?'　已提議和棋，等對方回答':'');
+  else if(CHV.busy) t=(CHV.mode==='ai'&&col!==CHV.me)?'電腦思考中…':'想一想…';
+  else if(CHV.hintText) t=CHV.hintText;
+  else { t=(CHV.mode==='pass'?'輪到'+chSideName(col):'輪到你（'+chSideName(col)+'）')+(chk?'：被將軍了！要先解將':'：先點自己的棋子，再點要去的地方'); if(chk) cls='warn'; }
+  $('chStatus').textContent=t; $('chStatus').className='status'+(cls?' '+cls:'');
+  var nm=g.names, cur=CHV.view===null?nm.length:CHV.view, lh=[];
+  if(!nm.length) lh.push('<li class="none">還沒有走任何一步</li>');
+  for(var i=0;i<nm.length;i++) lh.push('<li data-k="'+(i+1)+'"'+((i+1===cur&&(CHV.view!==null||CHV.over||CHV.mode==='review'))?' class="cur"':i===nm.length-1?' class="last"':'')+'><span class="n">'+(i%2?'':((i>>1)+1)+'.')+'</span><span class="'+(i%2?'pk':'pw')+'">'+(i%2?'黑':'白')+'</span> '+esc(nm[i])+'</li>');
+  var ol=$('chLog'); ol.innerHTML=lh.join('');
+  var ce=ol.querySelector('.cur'); if(ce) ol.scrollTop=ce.offsetTop-ol.offsetTop-ol.clientHeight/2; else ol.scrollTop=ol.scrollHeight;
+  var c=CHV.ctrl, live=!CHV.over && CHV.view===null;
+  if(c.undo) c.undo.disabled=!g.moves.length || (CHV.mode==='ai' && g.moves.length<(CHV.me>0?1:2));
+  if(c.hint) c.hint.disabled=!live || CHV.busy || !CHV.myTurn();
+  var olLive=!CHV.over && OL.d && OL.d.st==='play';
+  if(c.draw){ c.draw.disabled=!olLive||!!(OL.d&&OL.d.dw); c.draw.hidden=!olLive; }
+  if(c.resign){ c.resign.disabled=!olLive; c.resign.hidden=!olLive; }
+  if(c.lobby){ c.lobby.className='btn'+((CHV.over||CHV.mode==='watch')?' dark':''); c.lobby.hidden=(CHV.mode==='online'&&olLive); }
+  var n2=g.moves.length; $('chRbar').hidden=!(n2 && (CHV.view!==null||CHV.over||CHV.mode==='review')); $('chRLab').textContent='第 '+(CHV.view===null?n2:CHV.view)+' / '+n2+' 步';
+  updateClocks();
+};
+CHV.ctrl={};
+CHV.buildCtrl=function(){
+  var defs={ai:[['undo','悔棋'],['hint','提示'],['flip','翻轉棋盤'],['restart','重新開始']], pass:[['undo','悔棋'],['flip','翻轉棋盤'],['restart','重新開始']],
+    online:[['draw','提和'],['resign','認輸'],['lobby','回大廳']], watch:[['flip','翻轉棋盤'],['lobby','回大廳']], review:[['flip','翻轉棋盤'],['back','返回']]}[CHV.mode]||[];
+  var el=$('chCtrl'); el.innerHTML=''; CHV.ctrl={};
+  defs.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='btn'+(d[0]==='resign'?' ghost':''); b.textContent=d[1];
+    b.onclick=function(){ CHV.cmd(d[0]); }; el.appendChild(b); CHV.ctrl[d[0]]=b; });
+};
+CHV.cmd=async function(k){
+  if(k==='flip'){ CHV.flip=!CHV.flip; CHV.render(); return; }
+  if(k==='draw') return olOfferDraw();
+  if(k==='resign') return olResign();
+  if(k==='lobby') return goLobby();
+  if(k==='back') return CHV.backTo?CHV.backTo():goHome();
+  if(k==='undo') return CHV.undo();
+  if(k==='hint') return CHV.showHint();
+  if(k==='restart'){ if(CHV.g.moves.length && !CHV.over && !(await confirmBox('重新開始？','這一盤會不見喔。','重新開始'))) return; startChess(CHV.cfg); }
+};
+CHV.setView=function(k){ var n=CHV.g.moves.length; k=Math.max(0,Math.min(n,k)); CHV.view=(k===n)?null:k; CHV.sel=-1; CHV.targets=[]; CHV.render(); };
+$('chRbar').addEventListener('click',function(e){ var b=e.target.closest('[data-c]'); if(!b) return; var n=CHV.g.moves.length, k=CHV.view===null?n:CHV.view; CHV.setView({first:0,prev:k-1,next:k+1,last:n}[b.dataset.c]); });
+$('chLog').addEventListener('click',function(e){ var li=e.target.closest('li[data-k]'); if(li) CHV.setView(+li.dataset.k); });
+CHV.tap=async function(s){
+  if(CHV.view!==null){ toast('正在看以前的棋步，按「⏭」回到現在'); return; }
+  if(CHV.over || CHV.busy || !CHV.myTurn()) return;
+  var g=CHV.g, p=g.pos.b[s], side=g.pos.turn;
+  if(CHV.sel>=0 && CHV.targets.indexOf(s)>=0){
+    var L=g.legal().filter(function(m){ return CHESS.mFrom(m)===CHV.sel && CHESS.mTo(m)===s; }), m=L[0];
+    if(L.length>1){ /* 兵走到底：選要變成什麼 */
+      var pr=await dialog('兵升變','走到底的兵要變成什麼？',[{t:'后',v:CHESS.Q,cls:'pri'},{t:'車',v:CHESS.R},{t:'象',v:CHESS.B},{t:'馬',v:CHESS.N}]);
+      m=L.filter(function(x){ return CHESS.mPro(x)===pr; })[0];
+      if(!m || CHV.g!==g || !CHV.myTurn()) return;
+    }
+    CHV.sel=-1; CHV.targets=[]; CHV.act(m); return;
+  }
+  if(p && (p>0)===(side>0)){
+    if(CHV.sel===s){ CHV.sel=-1; CHV.targets=[]; CHV.render(); return; }
+    CHV.sel=s; CHV.targets=g.legal().filter(function(m){ return CHESS.mFrom(m)===s; }).map(function(m){ return CHESS.mTo(m); }).filter(function(t,i,a){ return a.indexOf(t)===i; });
+    CHV.hint=null; CHV.hintText=''; SND.play('pick');
+    if(!CHV.targets.length) toast(g.inCheck()?'被將軍了！要先想辦法解將':'這顆棋現在沒有地方可以走');
+    CHV.render(); return;
+  }
+  if(CHV.sel>=0){ CHV.sel=-1; CHV.targets=[]; CHV.render(); }
+};
+/* 走一步（練習、連線共用）：更新棋局、音效 */
+CHV.apply=function(m,quiet){
+  var g=CHV.g, cap=g.play(m); CHV.hint=null; CHV.hintText='';
+  if(!quiet){ if(cap) setTimeout(function(){ SND.play('cap'); },150); else SND.play('move'); if(g.inCheck()) setTimeout(function(){ SND.play('check'); },120); }
+  return {drop:CHESS.mTo(m)};
+};
+CHV.act=function(m){
+  if(CHV.mode==='online') return chOnlineAct(m);
+  var anim=CHV.apply(m); CHV.over=CHV.g.result(); CHV.render(anim); CHV.save();
+  if(CHV.over){ CHV.end(); return; }
+  if(CHV.mode==='ai' && CHV.g.pos.turn!==CHV.me) CHV.aiTurn();
+};
+CHV.aiTurn=function(){
+  var tok=++CHV.token, g=CHV.g, n=g.moves.length, t0=Date.now(); CHV.busy=true; CHV.render();
+  GBW.ch.think({fen:g.pos.fen(), hist:g.keys.slice(0,-1)},CHV.level,null,function(code){
+    setTimeout(function(){
+      if(tok!==CHV.token || CHV.g!==g || g.moves.length!==n) return;
+      CHV.busy=false; var m=g.fromCode(code); if(m<0) m=g.legal()[0]; if(m==null){ CHV.render(); return; }
+      CHV.act(m);
+    },Math.max(0,450-(Date.now()-t0)));
+  });
+};
+CHV.undo=function(){
+  var g=CHV.g; if(!g.moves.length) return;
+  GBW.ch.cancel(); CHV.token++; CHV.busy=false;
+  do{ g.undo(); } while(CHV.mode==='ai' && g.moves.length && g.pos.turn!==CHV.me);
+  CHV.over=null; CHV.sel=-1; CHV.targets=[]; CHV.hint=null; CHV.hintText=''; CHV.view=null; CHV.render(); CHV.save();
+  if(CHV.mode==='ai' && g.pos.turn!==CHV.me) CHV.aiTurn();
+};
+CHV.showHint=function(){
+  if(CHV.over||CHV.busy||!CHV.myTurn()) return;
+  var tok=++CHV.token, g=CHV.g, n=g.moves.length; CHV.busy=true; CHV.sel=-1; CHV.targets=[]; CHV.render();
+  GBW.ch.think({fen:g.pos.fen(), hist:g.keys.slice(0,-1)},4,{time:900},function(code){
+    if(tok!==CHV.token || CHV.g!==g || g.moves.length!==n) return; CHV.busy=false;
+    var m=g.fromCode(code); if(m>=0){ CHV.hint=m; CHV.hintText='提示：'+CHESS.moveName(g.pos,m); }
+    CHV.render(); var mine=m; setTimeout(function(){ if(CHV.hint===mine && CHV.g===g){ CHV.hint=null; CHV.hintText=''; CHV.render(); } },5000);
+  });
+};
+CHV.save=function(){
+  if(CHV.mode!=='ai' && CHV.mode!=='pass') return;
+  if(CHV.over || !CHV.g.moves.length){ lsDel('xq_ch'); return; }
+  lsSet('xq_ch',{cfg:CHV.cfg, codes:CHV.g.moves.map(CHESS.encode), me:CHV.me, t:Date.now()});
+};
+CHV.load=function(codes){ CHV.g=new CHESS.Game(); for(var i=0;i<codes.length;i++){ var m=CHV.g.fromCode(codes[i]); if(m<0) return false; CHV.g.play(m); } return true; };
+function startChess(cfg,saved){
+  AI.cancel(); olClose(); M.token++; DK.token++; DK.busy=false; gbStop(); CJV.token++;
+  if(!CHV.built) CHV.build();
+  CHV.cfg=cfg; CHV.mode=cfg.mode; CHV.level=cfg.level||2; CHV.token++; CHV.busy=false; CHV.over=null; CHV.sel=-1; CHV.targets=[]; CHV.hint=null; CHV.hintText=''; CHV.view=null; CHV.names=null; CHV.backTo=null;
+  CHV.me=cfg.mode!=='ai'?1:(+cfg.side||(Math.random()<.5?1:-1)); if(saved && saved.me) CHV.me=saved.me;
+  if(!CHV.load(saved?saved.codes:[])) toast('上一盤的紀錄有問題，只接到能接的地方');
+  CHV.flip=(CHV.mode==='ai' && CHV.me<0);
+  CHV.buildCtrl(); show('vChess'); CHV.render();
+  if(!saved && cfg.mode==='ai' && !+cfg.side) toast('抽籤結果：你是'+chSideName(CHV.me)+(CHV.me>0?'，先走':'，電腦先走'));
+  CHV.over=CHV.g.result(); if(CHV.over){ CHV.render(); return; }
+  if(CHV.mode==='ai' && CHV.g.pos.turn!==CHV.me) CHV.aiTurn();
+}
+CHV.end=function(){
+  var r=CHV.over, win=(CHV.mode==='ai'&&r.w===CHV.me), lose=(CHV.mode==='ai'&&r.w&&r.w!==CHV.me);
+  lsDel('xq_ch');
+  if(CHV.mode==='ai'){ var cs=lsGet('xq_chstats',{}), s=cs[CHV.level]||{w:0,l:0,d:0}; if(!r.w) s.d++; else if(win) s.w++; else s.l++; cs[CHV.level]=s; lsSet('xq_chstats',cs); }
+  setTimeout(function(){ SND.play(win||(CHV.mode==='pass'&&r.w)?'win':lose?'lose':'check'); },300);
+  var title=!r.w?'和棋':CHV.mode==='ai'?(win?'你贏了！':'電腦贏了'):chSideName(r.w)+'勝';
+  var body='<span class="big">'+esc(chWhyText(r))+'</span>共走了 '+CHV.g.moves.length+' 步'+(CHV.mode==='ai'?'（'+CH_LV[CHV.level].name+'）':'');
+  if(win && CHV.level<5) body+='<br>太厲害了！要不要挑戰「'+CH_LV[CHV.level+1].name+'」？';
+  setTimeout(function(){
+    var btns=[{t:'看棋譜',v:'look'},{t:'再下一盤',v:'again',cls:'pri'}];
+    if(win && CHV.level<5) btns.push({t:'挑戰'+CH_LV[CHV.level+1].name,v:'up',cls:'dark'});
+    dialog(title,body,btns).then(function(v){
+      if(v==='again') startChess(CHV.cfg);
+      else if(v==='up'){ var c=Object.assign({},CHV.cfg,{level:CHV.level+1}); lsSet('xq_chpref',c); startChess(c); }
+    });
+  },900);
+};
+/* ---- 連線西洋棋 ---- */
+function chEnter(d){
+  AI.cancel(); M.token++; DK.token++; gbStop(); CJV.token++; CHV.token++;
+  if(!CHV.built) CHV.build();
+  CHV.mode=OL.side?'online':'watch'; CHV.me=OL.side||1; CHV.cfg=null; CHV.busy=false; CHV.over=null; CHV.sel=-1; CHV.targets=[]; CHV.hint=null; CHV.hintText=''; CHV.view=null; CHV.backTo=null;
+  CHV.g=new CHESS.Game(); CHV.flip=(OL.side===-1);
+  CHV.buildCtrl(); show('vChess');
+  if(OL.side && d.mv.length===0) toast(OL.side>0?'開始了！你是白棋，先走':'開始了！你是黑棋，等白棋先走',3200);
+}
+function chOnData(d){
+  if(!OL.gotPlay){ OL.gotPlay=true; chEnter(d); }
+  CHV.names={r:d.r,b:d.b,rn:d.rn,bn:d.bn,re:d.re,be:d.be};
+  var g=CHV.g, mv=d.mv, n=g.moves.length, prefix=n<=mv.length, anim=null;
+  for(var i=0;prefix&&i<n;i++) if(CHESS.encode(g.moves[i])!==mv[i]) prefix=false;
+  if(prefix && mv.length===n+1){ var m=g.fromCode(mv[n]); if(m>=0){ anim=CHV.apply(m); CHV.sel=-1; CHV.targets=[]; } else if(!CHV.load(mv)) toast('收到一步不合規則的棋，已經略過'); }
+  else if(!prefix || mv.length!==n){ if(!CHV.load(mv)) toast('收到一步不合規則的棋，已經略過'); CHV.sel=-1; CHV.targets=[]; }
+  if(d.st==='end') CHV.over={w:d.res==='r'?1:d.res==='b'?-1:0, why:d.res==='x'?'abort':d.why};
+  CHV.render(anim||{});
+  if(d.st==='end' && !OL.endShown){ OL.endShown=true; ssDel('xq_gid'); chEnd(d); }
+  var offerMe=d.st==='play' && OL.side && d.dw && d.dw!==(OL.side>0?'r':'b');
+  if(offerMe && $('chOffer').hidden) SND.play('check');
+  $('chOffer').hidden=!offerMe;
+}
+function chOnlineAct(m){
+  var d=OL.d; if(!d||d.st!=='play') return;
+  var len=d.mv.length, mine=(OL.side>0?d.rt:d.bt)-(performance.now()-OL.recvAt);
+  if(mine<=0){ toast('時間到了'); return; }
+  if(CHV.g.legal().indexOf(m)<0) return;
+  var anim=CHV.apply(m), res=CHV.g.result(), patch={mv:d.mv.concat([CHESS.encode(m)]), dw:'', rt:d.rt, bt:d.bt};
+  if(OL.side>0) patch.rt=Math.max(1,Math.round(mine)); else patch.bt=Math.max(1,Math.round(mine));
+  if(res){ patch.res=res.w>0?'r':res.w<0?'b':'d'; patch.why=res.why; }
+  OL.sending=true; CHV.render(anim);
+  Net.commit('ch',OL.gid,len,patch).then(function(){ OL.sending=false; CHV.render(); },function(e){
+    OL.sending=false; toast('這步沒有送出：'+netErr(e),3500);
+    if(OL.d){ CHV.load(OL.d.mv); CHV.render(); }
+  });
+}
+function chReview(g,back){
+  olClose(); AI.cancel(); M.token++; gbStop(); CJV.token++; CHV.token++;
+  if(!CHV.built) CHV.build();
+  CHV.mode='review'; CHV.names={r:g.r,b:g.b,rn:g.rn,bn:g.bn,re:g.re,be:g.be}; CHV.me=(ME&&g.b===ME.pid)?-1:1; CHV.flip=CHV.me<0; CHV.backTo=back;
+  CHV.busy=false; CHV.sel=-1; CHV.targets=[]; CHV.hint=null; CHV.hintText=''; CHV.view=null;
+  CHV.load(g.mv);
+  CHV.over={w:g.res==='r'?1:g.res==='b'?-1:0, why:g.res==='x'?'abort':g.why};
+  CHV.buildCtrl(); show('vChess'); CHV.render();
+}
+$('chOffYes').onclick=function(){ $('chOffer').hidden=true; $('offYes').onclick(); };
+$('chOffNo').onclick=function(){ $('chOffer').hidden=true; $('offNo').onclick(); };
+function chEnd(d){
+  var title, body, s=OL.side, my=s>0?d.dr:d.db, w=d.res==='r'?1:d.res==='b'?-1:0;
+  var why=chWhyText({w:w, why:d.res==='x'?'abort':d.why});
+  if(d.res==='x'){ title='本局不計分'; body=why+'，積分不變。'; }
+  else if(!s){ title=w?chSideName(w)+'勝':'和棋'; body='<span class="big">'+esc(why)+'</span>'+esc(d.rn)+' '+(d.dr>=0?'+':'')+d.dr+'　'+esc(d.bn)+' '+(d.db>=0?'+':'')+d.db; }
+  else {
+    title=!w?'和棋':(w===s?'你贏了！':'這盤輸了');
+    var before=ME&&ME.chElo!=null?ME.chElo:(s>0?d.re:d.be);
+    body='<span class="big">'+esc(why)+'</span>西洋棋積分 '+(my>=0?'+':'')+my+'　（'+before+' → '+(before+my)+'）';
+    SND.play(w===s?'win':!w?'check':'lose');
+    if(ME){ ME.chElo=before+my; setMe(ME); }
+  }
+  setTimeout(function(){ dialog(title,body,[{t:'看棋譜',v:'look'},{t:ME?'回大廳':'回首頁',v:'lobby',cls:'pri'}]).then(function(v){ if(v==='lobby') (ME?goLobby:goHome)(); }); },800);
+}
+
+/* =====================================================================
    連線：資料層（Firebase 或本機測試）
    ===================================================================== */
 function eloDelta(rs,ro,score){ var e=1/(1+Math.pow(10,(ro-rs)/400)); var n=Math.max(100,Math.min(3000,rs+Math.round(32*(score-e)))); return n-rs; }
@@ -2267,7 +2634,7 @@ FireNet.login=function(pid,pin){
     function(e){ if(e&&e.code==='permission-denied') return false; throw e; });
 };
 /* 象棋、暗棋、五子棋、圍棋共用同一套連線程式，只是存在不同的集合 */
-var KINDS=['xq','dk','gm','go','cj'], SIDE_KINDS=['dk','gm','go','cj'];
+var KINDS=['xq','dk','gm','go','cj','ch'], SIDE_KINDS=['dk','gm','go','cj','ch'];
 function GC(k){ return k==='xq'?'xqGame':k+'Game'; }
 function PC(k){ return k==='xq'?'xqPlayer':k+'Player'; }
 function tagK(k){ return function(d){ if(d) d.kind=k; return d; }; }
@@ -2517,10 +2884,10 @@ $('logoutBtn').onclick=function(){ setMe(null); goHome(); toast('已經登出');
 var LB={unsub:null};
 var getColor=seg('segColor'), getTc=seg('segTc'), getKind=seg('segKind',function(v){ kindLabels(v); }), getRoomMd=seg('segRoomMd');
 function kindLabels(k){
-  var dk=k==='dk', st=(k==='gm'||k==='go'), cj=k==='cj', b=$('segColor').querySelectorAll('button');
+  var dk=k==='dk', st=(k==='gm'||k==='go'), cj=k==='cj', wc=k==='ch', b=$('segColor').querySelectorAll('button');
   $('colorLab').textContent=dk?'誰先翻':cj?'誰先出牌':'我要下';
-  b[0].innerHTML=dk?'我先翻<small>翻到什麼顏色就是那一方</small>':st?'黑棋<small>先下</small>':cj?'我先出':'紅方<small>先走</small>';
-  b[1].innerHTML=dk?'對方先翻':st?'白棋<small>後下</small>':cj?'對方先出':'黑方<small>後走</small>';
+  b[0].innerHTML=dk?'我先翻<small>翻到什麼顏色就是那一方</small>':st?'黑棋<small>先下</small>':cj?'我先出':wc?'白棋<small>先走</small>':'紅方<small>先走</small>';
+  b[1].innerHTML=dk?'對方先翻':st?'白棋<small>後下</small>':cj?'對方先出':wc?'黑棋<small>後走</small>':'黑方<small>後走</small>';
   $('roomGoMd').hidden=(k!=='go');
 }
 (function(){ var p=lsGet('xq_room',null); if(p){ setSeg('segColor',p.c); setSeg('segTc',p.t); if(p.k) setSeg('segKind',p.k); if(p.md) setSeg('segRoomMd',p.md); } kindLabels(getKind()); })();
@@ -2534,7 +2901,7 @@ async function refreshMe(){
 function renderMe(){
   if(!ME) return;
   $('meName').textContent=ME.name; $('meSub').textContent=ME.cls+' 班 '+ME.seat+' 號'+(ME.g!=null?'・'+ME.g+' 盤：'+ME.w+' 勝 '+ME.l+' 負 '+ME.d+' 和':'');
-  var oth=[]; [['dk','暗棋'],['gm','五子棋'],['go','圍棋'],['cj','顏色接龍']].forEach(function(x){ if(ME[x[0]+'Elo']!=null) oth.push(x[1]+' <b>'+ME[x[0]+'Elo']+'</b>'); });
+  var oth=[]; [['ch','西洋棋'],['dk','暗棋'],['gm','五子棋'],['go','圍棋'],['cj','顏色接龍']].forEach(function(x){ if(ME[x[0]+'Elo']!=null) oth.push(x[1]+' <b>'+ME[x[0]+'Elo']+'</b>'); });
   $('meElo').innerHTML=ME.elo+' <small>象棋</small>'+(oth.length?'<span class="oth">'+oth.join('　')+'</span>':'');
 }
 async function goLobby(){
@@ -2557,7 +2924,7 @@ function renderRooms(list,err){
   el.innerHTML=list.map(function(g){
     var hostRed=!!g.r, nm=hostRed?g.rn:g.bn, el2=hostRed?g.re:g.be, mine=(g.host===ME.pid), k=g.kind, st=(k==='gm'||k==='go');
     var disc=kindIcon(k,hostRed);
-    var you=k==='cj'?(hostRed?'你後出':'你先出'):k==='dk'?(hostRed?'你後翻':'你先翻'):st?(hostRed?'你會是白棋（後下）':'你會是黑棋（先下）'):(hostRed?'你會是黑方（後走）':'你會是紅方（先走）');
+    var you=k==='ch'?(hostRed?'你會是黑棋（後走）':'你會是白棋（先走）'):k==='cj'?(hostRed?'你後出':'你先出'):k==='dk'?(hostRed?'你後翻':'你先翻'):st?(hostRed?'你會是白棋（後下）':'你會是黑棋（先下）'):(hostRed?'你會是黑方（後走）':'你會是紅方（先走）');
     return '<li>'+disc+'<span class="t"><b>'+esc(nm)+'</b> <span class="pill">'+esc(kindName(k,g.md))+'</span> <span class="pill">'+esc(g.host)+'</span><small>'+kindShort(k)+'積分 '+el2+'・每人 '+g.tc+' 分鐘・'+you+'</small></span>'+
       (mine?'<button class="btn sm" type="button" data-mine="'+g.id+'" data-kind="'+g.kind+'">我的房間</button>':'<button class="btn sm pri" type="button" data-join="'+g.id+'" data-kind="'+g.kind+'">挑戰</button>')+'</li>';
   }).join('');
@@ -2611,7 +2978,7 @@ function olOpen(kind,gid){
 }
 function olClose(){
   if(OL.unsub) OL.unsub(); OL.unsub=null; clearInterval(OL.timer); OL.timer=null; OL.gid=null; OL.d=null; OL.sending=false;
-  ssDel('xq_gid'); $('offer').hidden=true; $('dkOffer').hidden=true; $('gbOffer').hidden=true; $('cjOffer').hidden=true;
+  ssDel('xq_gid'); $('offer').hidden=true; $('dkOffer').hidden=true; $('gbOffer').hidden=true; $('cjOffer').hidden=true; $('chOffer').hidden=true;
 }
 function olData(d,err){
   if(!OL.gid) return;
@@ -2623,7 +2990,7 @@ function olData(d,err){
   OL.d=d;
   OL.side=(ME&&d.r===ME.pid)?1:(ME&&d.b===ME.pid)?-1:0;
   if(d.st==='wait'){
-    if(OL.side){ var wk=OL.kind; $('waitTxt').textContent=(wk==='cj'?'顏色接龍・你'+(OL.side>0?'先出':'後出'):wk==='dk'?'暗棋・你'+(OL.side>0?'先翻':'後翻'):(wk==='gm'||wk==='go')?kindName(wk,d.md)+'・你是'+(OL.side>0?'黑棋（先下）':'白棋（後下）'):'象棋・你是'+(OL.side>0?'紅方（先走）':'黑方（後走）'))+'・每人 '+d.tc+' 分鐘'; show('vWait'); }
+    if(OL.side){ var wk=OL.kind; $('waitTxt').textContent=(wk==='ch'?'西洋棋・你是'+(OL.side>0?'白棋（先走）':'黑棋（後走）'):wk==='cj'?'顏色接龍・你'+(OL.side>0?'先出':'後出'):wk==='dk'?'暗棋・你'+(OL.side>0?'先翻':'後翻'):(wk==='gm'||wk==='go')?kindName(wk,d.md)+'・你是'+(OL.side>0?'黑棋（先下）':'白棋（後下）'):'象棋・你是'+(OL.side>0?'紅方（先走）':'黑方（後走）'))+'・每人 '+d.tc+' 分鐘'; show('vWait'); }
     else { toast('這盤還沒開始'); olClose(); goLobby(); }
     return;
   }
@@ -2634,6 +3001,7 @@ function olData(d,err){
   if(OL.kind==='dk'){ dkOnData(d); return; }
   if(OL.kind==='gm'||OL.kind==='go'){ gbOnData(d); return; }
   if(OL.kind==='cj'){ cjOnData(d); return; }
+  if(OL.kind==='ch'){ chOnData(d); return; }
   if(!OL.gotPlay){ OL.gotPlay=true; olEnter(d); }
   M.names={r:d.r,b:d.b,rn:d.rn,bn:d.bn,re:d.re,be:d.be};
   var anim=olSync(d);
@@ -2678,7 +3046,7 @@ function updateClocks(){
   document.querySelectorAll('.clock[data-side]').forEach(function(e){ var r=olRemain(+e.dataset.side); e.textContent=fmtClock(r); e.classList.toggle('low',r<30000); });
 }
 function olTick(){
-  var d=OL.d; if(!d||(CUR!=='vPlay'&&CUR!=='vDark'&&CUR!=='vGrid'&&CUR!=='vCard')) return; updateClocks();
+  var d=OL.d; if(!d||(CUR!=='vPlay'&&CUR!=='vDark'&&CUR!=='vGrid'&&CUR!=='vCard'&&CUR!=='vChess')) return; updateClocks();
   if(d.st!=='play'||!OL.side||OL.sending) return;
   if(OL.kind==='cj' && (!CJV.st || CJV.codes.length!==d.mv.length)) return;
   var toMove=olToMove(d), rem=olRemain(toMove);
@@ -2714,7 +3082,7 @@ async function olResign(){
 async function olOfferDraw(){
   var d=OL.d; if(!d||d.st!=='play') return;
   if(!(await confirmBox('提議和棋？','對方同意的話，這盤就算和棋。','提議'))) return;
-  try{ await Net.commit(OL.kind,OL.gid,OL.d.mv.length,{dw:OL.side>0?'r':'b'}); toast('已經問對方了'); if(OL.kind==='dk') DK.render(); else if(OL.kind==='gm'||OL.kind==='go') GB.render(); else if(OL.kind==='cj') CJV.render(); }catch(e){ toast(netErr(e)); }
+  try{ await Net.commit(OL.kind,OL.gid,OL.d.mv.length,{dw:OL.side>0?'r':'b'}); toast('已經問對方了'); if(OL.kind==='dk') DK.render(); else if(OL.kind==='gm'||OL.kind==='go') GB.render(); else if(OL.kind==='cj') CJV.render(); else if(OL.kind==='ch') CHV.render(); }catch(e){ toast(netErr(e)); }
 }
 $('offYes').onclick=async function(){ $('offer').hidden=true; try{ await Net.commit(OL.kind,OL.gid,OL.d.mv.length,{res:'d',why:'agree',dw:''}); }catch(e){ toast(netErr(e)); } };
 $('offNo').onclick=async function(){ $('offer').hidden=true; try{ await Net.commit(OL.kind,OL.gid,OL.d.mv.length,{dw:''}); }catch(e){ toast(netErr(e)); } };
@@ -2722,6 +3090,7 @@ function olEnd(d){
   if(OL.kind==='dk') return dkEnd(d);
   if(OL.kind==='gm'||OL.kind==='go') return gbEnd(d);
   if(OL.kind==='cj') return cjEnd(d);
+  if(OL.kind==='ch') return chEnd(d);
   var title, body, s=OL.side, my=s>0?d.dr:d.db, w=d.res==='r'?1:d.res==='b'?-1:0;
   var why=whyText({w:w, why:d.res==='x'?'abort':d.why});
   if(d.res==='x'){ title='本局不計分'; body=why+'，積分不變。'; }
@@ -2791,12 +3160,12 @@ async function goHist(){
     var w=0,l=0,dd=0;
     if(!list.length){ el.innerHTML='<li class="empty">還沒有下完的連線對局。</li>'; return; }
     el.innerHTML=list.map(function(g){
-      var s=g.r===ME.pid?1:-1, opp=s>0?g.bn:g.rn, oid=s>0?g.b:g.r, oe=s>0?g.be:g.re, my=s>0?g.dr:g.db, dk=g.kind==='dk', gb=(g.kind==='gm'||g.kind==='go'||g.kind==='cj');
+      var s=g.r===ME.pid?1:-1, opp=s>0?g.bn:g.rn, oid=s>0?g.b:g.r, oe=s>0?g.be:g.re, my=s>0?g.dr:g.db, dk=g.kind==='dk', gb=(g.kind==='gm'||g.kind==='go'||g.kind==='cj'||g.kind==='ch');
       var r=g.res==='x'?['d','不計']:g.res==='d'?['d','和']:((g.res==='r')===(s>0))?['w','勝']:['l','負'];
       if(g.res!=='x'){ if(r[0]==='w') w++; else if(r[0]==='l') l++; else dd++; }
       var iWon=(g.res==='r')===(s>0);
-      var why=(dk||gb)?(g.res==='x'?WHY.abort:{time:iWon?'對方超時':'你超時',resign:iWon?'對方認輸':'你認輸',agree:'雙方同意和棋'}[g.why]||(dk?DARK.WHY:g.kind==='cj'?CJ.WHY:gbEngine(g.kind).WHY)[g.why]||g.why):whyText({w:g.res==='r'?1:g.res==='b'?-1:0, why:g.res==='x'?'abort':g.why});
-      return '<li>'+kindIcon(g.kind,s>0)+'<span class="t"><b>對 '+esc(opp)+'</b> <span class="pill">'+esc(kindName(g.kind,g.md))+'</span> <span class="pill">'+esc(oid)+'・'+oe+'</span><small>'+fmtDate(g.t0)+'・'+g.mv.length+(gb?' 手・':' 步・')+esc(why)+'</small></span>'+
+      var why=(dk||gb)?(g.res==='x'?WHY.abort:{time:iWon?'對方超時':'你超時',resign:iWon?'對方認輸':'你認輸',agree:'雙方同意和棋'}[g.why]||(dk?DARK.WHY:g.kind==='cj'?CJ.WHY:g.kind==='ch'?CHESS.WHY:gbEngine(g.kind).WHY)[g.why]||g.why):whyText({w:g.res==='r'?1:g.res==='b'?-1:0, why:g.res==='x'?'abort':g.why});
+      return '<li>'+kindIcon(g.kind,s>0)+'<span class="t"><b>對 '+esc(opp)+'</b> <span class="pill">'+esc(kindName(g.kind,g.md))+'</span> <span class="pill">'+esc(oid)+'・'+oe+'</span><small>'+fmtDate(g.t0)+'・'+g.mv.length+((gb&&g.kind!=='ch')?' 手・':' 步・')+esc(why)+'</small></span>'+
         '<span class="res '+r[0]+'">'+r[1]+(g.res!=='x'?' '+(my>=0?'+':'')+my:'')+'</span><button class="btn sm" type="button" data-rv="'+g.id+'">棋譜</button></li>';
     }).join('');
     $('histSum').textContent='一共 '+(w+l+dd)+' 盤：'+w+' 勝 '+l+' 負 '+dd+' 和';
@@ -2810,6 +3179,7 @@ function openReview(g,back){
   if(g.kind==='dk') return dkReview(g,back);
   if(g.kind==='gm'||g.kind==='go') return gbReview(g,back);
   if(g.kind==='cj') return cjReview(g,back);
+  if(g.kind==='ch') return chReview(g,back);
   olClose(); AI.cancel();
   M.mode='review'; M.game=new Game(); M.over=null; M.sel=-1; M.targets=[]; M.busy=false; M.hint=null; M.token++;
   M.names={r:g.r,b:g.b,rn:g.rn,bn:g.bn,re:g.re,be:g.be};
@@ -2843,20 +3213,20 @@ async function tLoad(){
   $('tTbl').innerHTML='<tr><td class="empty">讀取中…</td></tr>';
   try{
     T.players=(await Net.tPlayers()).sort(function(a,b){ return a.cls===b.cls?a.seat-b.seat:(a.cls<b.cls?-1:1); });
-    var h=['<tr><th>班級座號</th><th>姓名</th><th class="num">象棋積分</th><th class="num">勝/負/和</th><th class="num">暗棋積分</th><th class="num">五子棋積分</th><th class="num">圍棋積分</th><th class="num">顏色接龍積分</th><th>密碼</th><th></th></tr>'];
+    var h=['<tr><th>班級座號</th><th>姓名</th><th class="num">象棋積分</th><th class="num">勝/負/和</th><th class="num">暗棋積分</th><th class="num">五子棋積分</th><th class="num">圍棋積分</th><th class="num">顏色接龍積分</th><th class="num">西洋棋積分</th><th>密碼</th><th></th></tr>'];
     var sideCell=function(x){ return '<td class="num">'+(x?x.elo+'（'+x.g+' 盤）':'—')+'</td>'; };
     T.players.forEach(function(p){
-      h.push('<tr><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td class="num">'+p.elo+'</td><td class="num">'+p.w+'/'+p.l+'/'+p.d+'</td>'+sideCell(p.dk)+sideCell(p.gm)+sideCell(p.go)+sideCell(p.cj)+'<td><code>'+esc(p.pin)+'</code></td>'+
+      h.push('<tr><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td class="num">'+p.elo+'</td><td class="num">'+p.w+'/'+p.l+'/'+p.d+'</td>'+sideCell(p.dk)+sideCell(p.gm)+sideCell(p.go)+sideCell(p.cj)+sideCell(p.ch)+'<td><code>'+esc(p.pin)+'</code></td>'+
         '<td style="white-space:nowrap"><button class="btn sm" type="button" data-pin="'+esc(p.id)+'">改密碼</button> <button class="btn sm ghost" type="button" data-del="'+esc(p.id)+'">刪除</button></td></tr>');
     });
-    if(!T.players.length) h.push('<tr><td colspan="10" class="empty">還沒有人註冊。</td></tr>');
+    if(!T.players.length) h.push('<tr><td colspan="11" class="empty">還沒有人註冊。</td></tr>');
     $('tTbl').innerHTML=h.join('');
   }catch(e){ $('tTbl').innerHTML='<tr><td class="empty">'+(/permission/.test((e&&e.code)||'')?'讀不到資料：現在登入的可能不是老師帳號，請登出再用老師帳號登入。':esc(netErr(e)))+'</td></tr>'; }
   try{
     var gs=(await Net.tGames()).sort(function(a,b){ return b.t0-a.t0; }).slice(0,40);
     $('tGames').innerHTML=gs.length?gs.map(function(g){
-      var dk=g.kind==='dk'||g.kind==='cj', gb=(g.kind==='gm'||g.kind==='go'), r=g.res==='d'?'和':g.res==='x'?'不計':dk?((g.res==='r'?g.rn:g.bn)+' 勝'):gb?(g.res==='r'?'黑勝':'白勝'):(g.res==='r'?'紅勝':'黑勝');
-      var why=g.res==='x'?WHY.abort:(dk||gb)?({time:'超時',resign:'認輸',agree:'雙方同意和棋'}[g.why]||(g.kind==='dk'?DARK.WHY:g.kind==='cj'?CJ.WHY:gbEngine(g.kind).WHY)[g.why]||g.why):(WHY[g.why]||g.why);
+      var dk=g.kind==='dk'||g.kind==='cj', gb=(g.kind==='gm'||g.kind==='go'), r=g.res==='d'?'和':g.res==='x'?'不計':dk?((g.res==='r'?g.rn:g.bn)+' 勝'):gb?(g.res==='r'?'黑勝':'白勝'):g.kind==='ch'?(g.res==='r'?'白勝':'黑勝'):(g.res==='r'?'紅勝':'黑勝');
+      var why=g.res==='x'?WHY.abort:(dk||gb)?({time:'超時',resign:'認輸',agree:'雙方同意和棋'}[g.why]||(g.kind==='dk'?DARK.WHY:g.kind==='cj'?CJ.WHY:gbEngine(g.kind).WHY)[g.why]||g.why):g.kind==='ch'?(CHESS.WHY[g.why]||{time:'超時',resign:'認輸',agree:'雙方同意和棋'}[g.why]||g.why):(WHY[g.why]||g.why);
       return '<li><span class="t"><span class="pill">'+esc(kindName(g.kind,g.md))+'</span> <b>'+esc(g.rn)+'</b>（'+esc(g.r)+'）對 <b>'+esc(g.bn)+'</b>（'+esc(g.b)+'）<small>'+fmtDate(g.t0)+'・'+g.mv.length+((gb||g.kind==='cj')?' 手・':' 步・')+esc(r)+'・'+esc(why)+'</small></span><button class="btn sm" type="button" data-tg="'+g.id+'">棋譜</button></li>';
     }).join(''):'<li class="empty">還沒有下完的對局。</li>';
     RV.cache={}; gs.forEach(function(g){ RV.cache[g.id]=g; });
@@ -2891,7 +3261,7 @@ else {
     }).catch(function(){});
   }
 }
-window.XQAPP={M:M,OL:OL,Net:Net,DK:DK,GB:GB,CJV:CJV};
+window.XQAPP={M:M,OL:OL,Net:Net,DK:DK,GB:GB,CJV:CJV,CHV:CHV};
 })();
 </script>
 </body>

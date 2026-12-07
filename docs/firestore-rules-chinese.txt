@@ -744,6 +744,26 @@ service cloud.firestore {
       allow update: if xqTeacher() || xqJoin() || xqPlay();
       allow delete: if xqTeacher() || resource.data.st == 'wait';
     }
+    // ===== 西洋棋連線對戰（xiangqi.html）=====
+    // 積分放 chPlayer；對局放 chGame，欄位和 xqGame 一樣（r＝白棋先走）。
+    match /chPlayer/{pid} {
+      allow read: if true;
+      allow create: if sidePlayerCreate(pid);
+      allow update: if xqTeacher() || sidePlayerUpdate('chGame', pid);
+      allow delete: if xqTeacher();
+    }
+    match /chGame/{gid} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0'])
+        && request.resource.data.keys().hasAll(
+                         ['st', 'host', 'r', 'b', 'rn', 'bn', 're', 'be', 'tc', 'rt', 'bt',
+                          'mv', 'dw', 'res', 'why', 'dr', 'db', 'at', 't0'])
+        && sideGameCreate();
+      allow update: if xqTeacher() || xqJoin() || xqPlay();
+      allow delete: if xqTeacher() || resource.data.st == 'wait';
+    }
     // ===== 象棋擂台 結束 =====
   }
 }
