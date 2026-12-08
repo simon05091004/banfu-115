@@ -38,14 +38,22 @@ main{max-width:1180px; margin:0 auto; padding:16px; padding-bottom:max(24px,env(
   background:radial-gradient(circle at 35% 28%,#FFFBF0,#F3E2BC 58%,#D7B57A); box-shadow:0 2px 0 #9B7443, 0 3px 6px rgba(60,35,10,.25)}
 .disc::before{content:""; position:absolute; inset:7%; border-radius:50%; border:2px solid currentColor; opacity:.75}
 .disc.r{color:var(--red)} .disc.b{color:var(--blk)}
-.btn{appearance:none; border:1.5px solid var(--line); background:var(--card); border-radius:12px; padding:9px 18px; font-size:17px; font-weight:600; cursor:pointer; min-height:46px; line-height:1.3}
-a.btn{display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:var(--ink)}
-.btn.pri{background:var(--red); border-color:var(--red); color:#fff}
-.btn.dark{background:var(--blk); border-color:var(--blk); color:#fff}
-.btn.ghost{background:transparent}
-.btn.sm{min-height:38px; padding:6px 12px; font-size:15px}
-.btn:disabled{opacity:.42; cursor:not-allowed}
-.btn:not(:disabled):active{transform:translateY(1px)}
+/* 一般按鈕：和選項鍵同一套立體鍵（--edge 是底下那條厚邊的顏色，--d 是按鍵厚度） */
+.btn{--edge:#C2A57A; --hi:rgba(255,255,255,.95); --d:5px; appearance:none; border:1.5px solid #CDB58C; border-radius:12px; padding:9px 18px; margin-bottom:var(--d);
+  font-size:17px; font-weight:600; cursor:pointer; min-height:46px; line-height:1.3; color:var(--ink);
+  background:linear-gradient(180deg,#FFFFFF 0%,#FBF5EA 55%,#F1E5CF 100%);
+  box-shadow:0 var(--d) 0 var(--edge), 0 calc(var(--d) + 2px) 12px rgba(90,60,25,.22), inset 0 1px 0 var(--hi);
+  transform:translateY(0); transition:transform .09s ease-out, box-shadow .09s ease-out}
+a.btn{display:inline-flex; align-items:center; justify-content:center; text-decoration:none}
+.btn.pri{--edge:#701510; --hi:rgba(255,255,255,.28); border-color:#8E1B15; color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.25);
+  background:linear-gradient(180deg,#D23A30 0%,#B3261E 60%,#A3211A 100%)}
+.btn.dark{--edge:#070C0E; --hi:rgba(255,255,255,.16); border-color:#0E171B; color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.3);
+  background:linear-gradient(180deg,#344751 0%,#22333B 55%,#1D2A30 100%)}
+.btn.ghost{--edge:#BBA07A; border-color:#CDB58C; background:linear-gradient(180deg,#F8F1E3 0%,#EFE3CC 100%)}
+.btn.sm{--d:4px; min-height:38px; padding:6px 12px; font-size:15px}
+@media (hover:hover){ .btn:not(:disabled):hover{transform:translateY(-1px); box-shadow:0 calc(var(--d) + 1px) 0 var(--edge), 0 calc(var(--d) + 4px) 14px rgba(90,60,25,.24), inset 0 1px 0 var(--hi)} }
+.btn:not(:disabled):active{transform:translateY(calc(var(--d) - 1px)); box-shadow:0 1px 0 var(--edge), 0 2px 4px rgba(90,60,25,.2), inset 0 1px 0 var(--hi)}
+.btn:disabled{opacity:.45; cursor:not-allowed; filter:saturate(.5); box-shadow:0 var(--d) 0 var(--edge)}
 /* 選項按鍵：沒選的是凸起來的立體鍵，選到的整顆被按下去（變深色、往下沉） */
 .seg{display:flex; flex-wrap:wrap; gap:10px 8px; padding-bottom:5px}
 .seg button{appearance:none; position:relative; border:1.5px solid #CDB58C; border-radius:12px; padding:8px 14px; cursor:pointer; min-height:44px; font-size:16px; font-weight:600; text-align:left;
@@ -59,7 +67,7 @@ a.btn{display:inline-flex; align-items:center; justify-content:center; text-deco
   background:linear-gradient(180deg,#16222A 0%,#22333B 100%);
   box-shadow:0 1px 0 #0B1215, inset 0 3px 6px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.08)}
 .seg button[aria-pressed="true"] small{color:#D6DEE2}
-@media (prefers-reduced-motion:reduce){ .seg button{transition:none} }
+@media (prefers-reduced-motion:reduce){ .seg button,.btn{transition:none} }
 .panel{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; min-width:0}
 .panel h2{margin:0 0 12px; font-size:20px}
 .panel h3{margin:16px 0 8px; font-size:16px; color:var(--soft)}
@@ -212,7 +220,9 @@ label.f small{display:block; font-weight:400; color:var(--soft); font-size:13px;
 .cjnow .sw{width:46px; height:46px; border-radius:50%; border:3px solid #fff; display:grid; place-items:center; font-size:22px; color:#fff}
 .cjnow .dir{font-size:13px; opacity:.9}
 .sw.cc0,.btn.cc0{background:#D64535} .sw.cc1,.btn.cc1{background:#D99A0B} .sw.cc2,.btn.cc2{background:#2E8B57} .sw.cc3,.btn.cc3{background:#2F6FB8}
-.btn.cc0,.btn.cc1,.btn.cc2,.btn.cc3{color:#fff; border-color:transparent; font-size:19px}
+.btn.cc0,.btn.cc1,.btn.cc2,.btn.cc3{color:#fff; --hi:rgba(255,255,255,.3); text-shadow:0 1px 0 rgba(0,0,0,.25); font-size:19px}
+.btn.cc0,.btn.cc1,.btn.cc2,.btn.cc3{background-image:linear-gradient(180deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,0) 60%)}
+.btn.cc0{--edge:#962C21; border-color:#B53628} .btn.cc1{--edge:#94680A; border-color:#B9830A} .btn.cc2{--edge:#1C5A37; border-color:#257249} .btn.cc3{--edge:#1D4A80; border-color:#285F9E}
 span.cc0{color:#D64535; font-weight:800} span.cc1{color:#B07B00; font-weight:800} span.cc2{color:#2E8B57; font-weight:800} span.cc3{color:#2F6FB8; font-weight:800}
 .ccard{--cc:#555; position:relative; display:inline-grid; place-items:center; flex:none; aspect-ratio:5/7; width:64px; font-size:14px; border-radius:10px; background:#FFFDF6;
   border:4px solid var(--cc); color:var(--cc); font-family:var(--sans); font-weight:900; line-height:1; padding:0; box-shadow:0 2px 4px rgba(0,0,0,.18); appearance:none}
@@ -814,12 +824,12 @@ table.rank tr.me td{background:#FFF3C4}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box"><h2 id="dlgT"></h2><div class="body" id="dlgB"></div><div class="foot" id="dlgF"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="xiangqi-engine.js?v=12081226"></script>
-<script src="xiangqi-dark.js?v=12081226"></script>
-<script src="xiangqi-gomoku.js?v=12081226"></script>
-<script src="xiangqi-go.js?v=12081226"></script>
-<script src="xiangqi-color.js?v=12081226"></script>
-<script src="xiangqi-chess.js?v=12081226"></script>
+<script src="xiangqi-engine.js?v=12081245"></script>
+<script src="xiangqi-dark.js?v=12081245"></script>
+<script src="xiangqi-gomoku.js?v=12081245"></script>
+<script src="xiangqi-go.js?v=12081245"></script>
+<script src="xiangqi-color.js?v=12081245"></script>
+<script src="xiangqi-chess.js?v=12081245"></script>
 <script>
 (function(){
 'use strict';
