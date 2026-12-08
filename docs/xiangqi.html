@@ -46,11 +46,20 @@ a.btn{display:inline-flex; align-items:center; justify-content:center; text-deco
 .btn.sm{min-height:38px; padding:6px 12px; font-size:15px}
 .btn:disabled{opacity:.42; cursor:not-allowed}
 .btn:not(:disabled):active{transform:translateY(1px)}
-.seg{display:flex; flex-wrap:wrap; gap:8px}
-.seg button{appearance:none; border:1.5px solid var(--line); background:var(--card); border-radius:12px; padding:8px 14px; cursor:pointer; min-height:44px; font-size:16px; font-weight:600; text-align:left}
+/* 選項按鍵：沒選的是凸起來的立體鍵，選到的整顆被按下去（變深色、往下沉） */
+.seg{display:flex; flex-wrap:wrap; gap:10px 8px; padding-bottom:5px}
+.seg button{appearance:none; position:relative; border:1.5px solid #CDB58C; border-radius:12px; padding:8px 14px; cursor:pointer; min-height:44px; font-size:16px; font-weight:600; text-align:left;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FBF5EA 55%,#F1E5CF 100%);
+  box-shadow:0 5px 0 #C2A57A, 0 7px 12px rgba(90,60,25,.22), inset 0 1px 0 #fff;
+  transform:translateY(0); transition:transform .09s ease-out, box-shadow .09s ease-out, background .15s}
 .seg button small{display:block; font-weight:400; color:var(--soft); font-size:13px}
-.seg button[aria-pressed="true"]{background:var(--blk); border-color:var(--blk); color:#fff}
+@media (hover:hover){ .seg button:hover:not([aria-pressed="true"]){ transform:translateY(-1px); box-shadow:0 6px 0 #C2A57A, 0 9px 14px rgba(90,60,25,.24), inset 0 1px 0 #fff } }
+.seg button:active{ transform:translateY(4px); box-shadow:0 1px 0 #C2A57A, 0 2px 4px rgba(90,60,25,.2), inset 0 1px 0 #fff }
+.seg button[aria-pressed="true"]{color:#fff; border-color:#0E171B; transform:translateY(4px);
+  background:linear-gradient(180deg,#16222A 0%,#22333B 100%);
+  box-shadow:0 1px 0 #0B1215, inset 0 3px 6px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.08)}
 .seg button[aria-pressed="true"] small{color:#D6DEE2}
+@media (prefers-reduced-motion:reduce){ .seg button{transition:none} }
 .panel{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; min-width:0}
 .panel h2{margin:0 0 12px; font-size:20px}
 .panel h3{margin:16px 0 8px; font-size:16px; color:var(--soft)}
@@ -805,12 +814,12 @@ table.rank tr.me td{background:#FFF3C4}
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box"><h2 id="dlgT"></h2><div class="body" id="dlgB"></div><div class="foot" id="dlgF"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="xiangqi-engine.js?v=12072209"></script>
-<script src="xiangqi-dark.js?v=12072209"></script>
-<script src="xiangqi-gomoku.js?v=12072209"></script>
-<script src="xiangqi-go.js?v=12072209"></script>
-<script src="xiangqi-color.js?v=12072209"></script>
-<script src="xiangqi-chess.js?v=12072209"></script>
+<script src="xiangqi-engine.js?v=12081226"></script>
+<script src="xiangqi-dark.js?v=12081226"></script>
+<script src="xiangqi-gomoku.js?v=12081226"></script>
+<script src="xiangqi-go.js?v=12081226"></script>
+<script src="xiangqi-color.js?v=12081226"></script>
+<script src="xiangqi-chess.js?v=12081226"></script>
 <script>
 (function(){
 'use strict';
